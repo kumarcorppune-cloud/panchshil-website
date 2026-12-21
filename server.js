@@ -3,8 +3,8 @@ const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
 
-const connectDB = require("./config/db");
-const enquiryRoutes = require("./routes/enquiryRoutes");
+const connectDB = require("../config/db");
+const enquiryRoutes = require("./enquiryRoutes");
 const app = express();
 
 // Middleware
