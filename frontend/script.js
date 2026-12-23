@@ -434,7 +434,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 // SEND DATA TO PANCHSHIL BACKEND
 
                 const response = await fetch(
-                    "http://localhost:5000/api/enquiries",
+                    "https://panchshil-website-h1fn.onrender.com/api/enquiries",
                     {
                         method: "POST",
                         headers: {
