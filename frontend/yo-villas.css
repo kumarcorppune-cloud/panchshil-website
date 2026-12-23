@@ -383,6 +383,105 @@ main {
     margin: 20px 0 25px;
 }
 
+
+/* FLOOR PLANS */
+
+.floor-plans-section {
+    padding-top: 90px;
+    position: relative;
+}
+
+.floor-plan-grid {
+    max-width: 950px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.floor-plan-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
+    background: #FFFFFF;
+    border: 1px solid #E6EBF0;
+    border-radius: 3px;
+    text-decoration: none;
+    transition: box-shadow .3s ease, transform .3s ease;
+}
+
+.floor-plan-item:hover {
+    box-shadow: 0 10px 28px rgba(23,32,57,.12);
+    transform: translateY(-3px);
+}
+
+.floor-plan-image-wrap {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: #E6EBF0;
+}
+
+.floor-plan-image-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(6px);
+    transform: scale(1.05);
+    transition: filter .3s ease, transform .3s ease;
+}
+
+.floor-plan-item:hover .floor-plan-image-wrap img {
+    filter: blur(5px);
+    transform: scale(1.08);
+}
+
+.floor-plan-download-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 54px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,.8);
+    border-radius: 50%;
+    background: rgba(23,32,57,.88);
+    color: #FFFFFF;
+    font-size: 29px;
+    line-height: 1;
+    z-index: 2;
+    animation: buttonGlow 2s ease-in-out infinite alternate;
+}
+
+.floor-plan-caption {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 65px;
+    padding: 13px 10px;
+    text-align: center;
+    font-family: var(--font-heading);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: .3px;
+    color: var(--navy);
+    background: var(--white);
+    transition: color .3s ease;
+}
+
+.floor-plan-item:hover .floor-plan-caption {
+    color: #B89A35;
+}
+
 /* GALLERY */
 
 .gallery-section {
@@ -907,6 +1006,18 @@ main {
         padding: 20px;
     }
 
+    .floor-plan-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .floor-plan-caption {
+        min-height: 58px;
+        padding: 10px 6px;
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
     .gallery-grid {
         grid-template-columns: repeat(2, 1fr);
         gap: 12px;
@@ -919,7 +1030,8 @@ main {
         line-height: 1.4;
     }
 
-    .download-icon {
+    .download-icon,
+    .floor-plan-download-icon {
         width: 45px;
         height: 45px;
         font-size: 25px;
@@ -954,6 +1066,10 @@ main {
 }
 
 @media (max-width: 380px) {
+    .floor-plan-grid {
+        grid-template-columns: 1fr;
+    }
+
     .gallery-grid {
         grid-template-columns: 1fr;
     }
@@ -982,6 +1098,7 @@ main {
     .submit-btn,
     .nav-inquiry,
     .download-icon,
+    .floor-plan-download-icon,
     .menu-toggle {
         animation: none !important;
     }
@@ -994,7 +1111,7 @@ main {
     }
 }
 
-/* YO VILLAS REVEAL ANIMATIONS */
+/* YOO VILLAS REVEAL ANIMATIONS */
 
 .reveal-left,
 .reveal-right,
@@ -1057,6 +1174,7 @@ main {
 /* GLOWING SECTION LINE */
 
 .overview-section,
+.floor-plans-section,
 .gallery-section,
 .residency-section,
 .location-section,
@@ -1065,6 +1183,7 @@ main {
 }
 
 .overview-section::before,
+.floor-plans-section::before,
 .gallery-section::before,
 .residency-section::before,
 .location-section::before,
@@ -1090,6 +1209,7 @@ main {
 
 @media (max-width: 700px) {
     .overview-section::before,
+    .floor-plans-section::before,
     .gallery-section::before,
     .residency-section::before,
     .location-section::before,
@@ -1416,4 +1536,18 @@ main {
     .enquiry-popup {
         animation: none !important;
     }
+}
+
+/* =========================================
+   YOO VILLAS GALLERY - REMOVE IMAGE BLUR
+========================================= */
+
+.gallery-image-wrap img {
+    filter: none !important;
+    transform: none !important;
+}
+
+.gallery-item:hover .gallery-image-wrap img {
+    filter: none !important;
+    transform: none !important;
 }

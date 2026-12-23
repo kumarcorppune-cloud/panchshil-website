@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
 
     // =====================================
@@ -6,7 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // =====================================
 
     const WHATSAPP_NUMBER = "918830996497";
-    const POPUP_SUBMITTED_KEY = "yoVillasEnquirySubmitted";
+    const POPUP_SUBMITTED_KEY = "yooVillasEnquirySubmitted";
     const POPUP_INTERVAL = 30000;
 
     // =====================================
@@ -112,13 +111,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
             event.preventDefault();
 
-            const imageNumber = item.dataset.gallery;
+            const message =
+                "Hello, I am interested in YOO Villas. Please share more details.";
+
+            openWhatsApp(message);
+        });
+    });
+
+    // =====================================
+    // FLOOR PLANS WHATSAPP REQUEST
+    // =====================================
+
+    document.querySelectorAll(".floor-plan-item").forEach(item => {
+
+        item.addEventListener("click", event => {
+
+            event.preventDefault();
 
             const message =
-                "Hello, I am interested in Yo Villas. " +
-                "Please share Gallery Image " +
-                imageNumber +
-                " and more details.";
+                "Hello, I am interested in YOO Villas. Please share Floor Plan";
 
             openWhatsApp(message);
         });
@@ -162,7 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (data.properties.length === 0) {
-            return "Please select Yo Villas, 57 Avenue, or both.";
+            return "Please select YOO Villas, 57 Avenue, or both.";
         }
 
         if (!data.robot) {
@@ -204,7 +215,6 @@ document.addEventListener("DOMContentLoaded", () => {
         storageSet(mobileKey, String(Date.now()));
         storageSet(emailKey, "registered");
 
-        // Stop future popup display after WhatsApp opens.
         storageSet(POPUP_SUBMITTED_KEY, "true");
     }
 
@@ -316,7 +326,6 @@ document.addEventListener("DOMContentLoaded", () => {
         enquiryPopup.setAttribute("aria-hidden", "true");
         document.body.style.overflow = "";
 
-        // Schedule next popup 30 seconds after closing.
         if (!popupAlreadySubmitted()) {
             schedulePopup();
         }
@@ -335,24 +344,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (enquiryPopup && popupForm) {
 
-        // FIRST POPUP: SHOW IMMEDIATELY WHEN WEBSITE OPENS.
         if (!popupAlreadySubmitted()) {
             showPopup();
         }
 
-        // CLOSE BUTTON
         if (closePopupButton) {
             closePopupButton.addEventListener("click", closePopup);
         }
 
-        // CLOSE WHEN CLICKING OUTSIDE POPUP
         enquiryPopup.addEventListener("click", event => {
             if (event.target === enquiryPopup) {
                 closePopup();
             }
         });
 
-        // CLOSE WITH ESCAPE KEY
         document.addEventListener("keydown", event => {
 
             if (
@@ -363,7 +368,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
 
-        // POPUP FORM SUBMISSION
         popupForm.addEventListener("submit", event => {
 
             event.preventDefault();
@@ -405,7 +409,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             saveEnquiryAttempt(data);
 
-            // STOP FUTURE POPUPS
             clearTimeout(popupTimer);
 
             popupMessage.style.color = "#247044";
@@ -508,6 +511,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.body.classList.add("website-loaded");
 
-    console.log("PANCHSHIL Yo Villas Loaded Successfully");
+    console.log("PANCHSHIL YOO Villas Loaded Successfully");
 
 });

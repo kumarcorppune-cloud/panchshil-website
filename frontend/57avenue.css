@@ -1,4 +1,3 @@
-
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap');
 
 :root {
@@ -401,7 +400,171 @@ main {
     margin: 20px 0 25px;
 }
 
-/* GALLERY */
+/* ==================================================
+   FLOOR PLANS CAROUSEL
+================================================== */
+
+.floor-plans-section {
+    position: relative;
+    background: #F8F2E9;
+    padding-top: 95px;
+    padding-bottom: 95px;
+}
+
+.floor-plans-carousel {
+    width: 100%;
+    max-width: 1250px;
+    margin: 0 auto;
+    display: flex;
+    align-items: stretch;
+    gap: 24px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 12px 4px 22px;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    cursor: grab;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+}
+
+.floor-plans-carousel::-webkit-scrollbar {
+    display: none;
+}
+
+.floor-plans-carousel:active {
+    cursor: grabbing;
+}
+
+.floor-plan-item {
+    flex: 0 0 calc((100% - 48px) / 3);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #FFFFFF;
+    border: 1px solid #E8DCCB;
+    border-radius: 4px;
+    scroll-snap-align: start;
+    text-decoration: none;
+    transition: transform .3s ease, box-shadow .3s ease;
+}
+
+.floor-plan-item:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(152,118,80,.16);
+}
+
+.floor-plan-image-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #F1E8DC;
+}
+
+.floor-plan-image-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 8px;
+    filter: blur(6px);
+    transform: scale(1.04);
+    transition: filter .3s ease, transform .3s ease;
+}
+
+.floor-plan-item:hover .floor-plan-image-wrap img {
+    filter: blur(5px);
+    transform: scale(1.07);
+}
+
+.floor-plan-download-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 58px;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #D9BD87;
+    border-radius: 50%;
+    background: rgba(232,211,170,.96);
+    color: #59452F;
+    font-size: 34px;
+    font-weight: 500;
+    line-height: 1;
+    z-index: 2;
+    animation: buttonGlow 2s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+
+.floor-plan-item h3 {
+    min-height: 62px;
+    padding: 15px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-family: var(--font-heading);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #987650;
+    background: #FFFFFF;
+}
+
+.floor-plan-controls {
+    max-width: 1250px;
+    margin: 22px auto 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+}
+
+.floor-plan-controls span {
+    color: #59452F;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-align: center;
+}
+
+.floor-plan-controls button {
+    width: 45px;
+    height: 45px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #D9BD87;
+    border-radius: 50%;
+    background: #E8D3AA;
+    color: #59452F;
+    font-size: 25px;
+    cursor: pointer;
+    transition: background .25s ease, transform .25s ease;
+    animation: buttonGlow 2s ease-in-out infinite alternate;
+}
+
+.floor-plan-controls button:hover {
+    background: #F2E4C5;
+    transform: scale(1.08);
+}
+
+.floor-plan-controls button:focus-visible {
+    outline: 2px solid #987650;
+    outline-offset: 4px;
+}
+
+/* GALLERY - ALL SIX IMAGES CLEAR */
 
 .gallery-section {
     padding-top: 90px;
@@ -447,14 +610,16 @@ main {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: blur(7px);
-    transform: scale(1.07);
-    transition: filter .3s ease, transform .3s ease;
+    filter: none !important;
+    opacity: 1 !important;
+    transform: none;
+    transition: transform .3s ease;
 }
 
 .gallery-item:hover .gallery-image-wrap img {
-    filter: blur(5px);
-    transform: scale(1.1);
+    filter: none !important;
+    opacity: 1 !important;
+    transform: scale(1.04);
 }
 
 .gallery-caption {
@@ -841,6 +1006,10 @@ main {
     .villa-card {
         padding: 16px 12px;
     }
+
+    .floor-plan-item {
+        flex-basis: calc((100% - 24px) / 2);
+    }
 }
 
 @media (max-width: 700px) {
@@ -927,6 +1096,63 @@ main {
         padding: 20px;
     }
 
+    /* FLOOR PLANS MOBILE */
+
+    .floor-plans-section {
+        padding-top: 70px;
+        padding-bottom: 70px;
+    }
+
+    .floor-plans-carousel {
+        gap: 15px;
+        padding: 10px 2px 18px;
+    }
+
+    .floor-plan-item {
+        flex: 0 0 85%;
+    }
+
+    .floor-plan-image-wrap {
+        aspect-ratio: 4 / 3;
+    }
+
+    .floor-plan-image-wrap img {
+        filter: blur(5px);
+    }
+
+    .floor-plan-item:hover .floor-plan-image-wrap img {
+        filter: blur(5px);
+    }
+
+    .floor-plan-download-icon {
+        width: 50px;
+        height: 50px;
+        font-size: 30px;
+    }
+
+    .floor-plan-item h3 {
+        min-height: 55px;
+        font-size: 16px;
+    }
+
+    .floor-plan-controls {
+        gap: 15px;
+        margin-top: 18px;
+    }
+
+    .floor-plan-controls button {
+        width: 40px;
+        height: 40px;
+        font-size: 22px;
+    }
+
+    .floor-plan-controls span {
+        font-size: 10px;
+        letter-spacing: 1px;
+    }
+
+    /* GALLERY */
+
     .gallery-grid {
         grid-template-columns: repeat(2, 1fr);
         gap: 12px;
@@ -982,6 +1208,18 @@ main {
         font-size: 15px;
     }
 
+    .floor-plan-item {
+        flex-basis: 92%;
+    }
+
+    .floor-plan-controls {
+        gap: 10px;
+    }
+
+    .floor-plan-controls span {
+        font-size: 9px;
+    }
+
     .footer-contact {
         gap: 2px 8px;
     }
@@ -1002,7 +1240,9 @@ main {
     .submit-btn,
     .nav-inquiry,
     .download-icon,
-    .menu-toggle {
+    .menu-toggle,
+    .floor-plan-download-icon,
+    .floor-plan-controls button {
         animation: none !important;
     }
 
@@ -1077,6 +1317,7 @@ main {
 /* GLOWING SECTION LINE */
 
 .overview-section,
+.floor-plans-section,
 .gallery-section,
 .residency-section,
 .location-section,
@@ -1085,6 +1326,7 @@ main {
 }
 
 .overview-section::before,
+.floor-plans-section::before,
 .gallery-section::before,
 .residency-section::before,
 .location-section::before,
@@ -1110,6 +1352,7 @@ main {
 
 @media (max-width: 700px) {
     .overview-section::before,
+    .floor-plans-section::before,
     .gallery-section::before,
     .residency-section::before,
     .location-section::before,
@@ -1439,6 +1682,7 @@ main {
         animation: none !important;
     }
 }
+
 /* FORCE 57 AVENUE HERO HEADING WHITE */
 
 .hero .hero-content h1 {

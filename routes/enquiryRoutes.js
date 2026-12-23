@@ -114,6 +114,10 @@ router.post("/", async (req, res) => {
             `Mobile Number: ${phone}\n\n` +
             `Email Address: ${email.trim().toLowerCase()}\n\n` +
             `Project Name: ${selectedProjects.join(", ")}\n\n` +
+            `Customer Message:\n\n` +
+            `Hello Panchshil Team,\n\n` +
+            `I am interested in both your residential projects, YOO Villas and 57 Avenue. Please share the project details.\n\n` +
+            `Thank you.\n\n` +
             `Please contact the customer`;
 
         // Send notification ONLY to admin

@@ -112,17 +112,293 @@ document.addEventListener("DOMContentLoaded", () => {
 
             event.preventDefault();
 
-            const imageNumber = item.dataset.gallery;
-
             const message =
-                "Hello, I am interested in 57 Avenue. " +
-                "Please share Gallery Image " +
-                imageNumber +
-                " and more details.";
+                "Hello, I am interested in 57 Avenue. Please share me details.";
 
             openWhatsApp(message);
         });
     });
+
+    // =====================================
+    // FLOOR PLANS WHATSAPP REQUEST
+    // =====================================
+
+    document.querySelectorAll(".floor-plan-item").forEach(item => {
+
+        item.addEventListener("click", event => {
+
+            event.preventDefault();
+
+            const message =
+                "Hello, I am interested in 57 Avenue. Please share Floor Plan";
+
+            openWhatsApp(message);
+        });
+    });
+
+    // =====================================
+    // FLOOR PLANS CAROUSEL
+    // =====================================
+
+    const floorPlansCarousel =
+        document.getElementById("floorPlansCarousel");
+
+    const floorPlanPrev =
+        document.getElementById("floorPlanPrev");
+
+    const floorPlanNext =
+        document.getElementById("floorPlanNext");
+
+    if (floorPlansCarousel) {
+
+        const floorPlanCards = Array.from(
+            floorPlansCarousel.querySelectorAll(".floor-plan-item")
+        );
+
+        if (floorPlanCards.length > 0) {
+
+            let currentFloorPlan = 0;
+            let autoSlideTimer = null;
+            let pauseAutoSlideUntil = 0;
+            let scrollUpdateTimer = null;
+
+            // CARD WIDTH + GAP
+            function getFloorPlanStep() {
+
+                const cardWidth =
+                    floorPlanCards[0].getBoundingClientRect().width;
+
+                const styles = window.getComputedStyle(
+                    floorPlansCarousel
+                );
+
+                const gap =
+                    parseFloat(styles.columnGap) ||
+                    parseFloat(styles.gap) ||
+                    0;
+
+                return cardWidth + gap;
+            }
+
+            // FIND CURRENT CARD
+            function updateFloorPlanIndex() {
+
+                const step = getFloorPlanStep();
+
+                if (step <= 0) return;
+
+                const index = Math.round(
+                    floorPlansCarousel.scrollLeft / step
+                );
+
+                currentFloorPlan = Math.max(
+                    0,
+                    Math.min(floorPlanCards.length - 1, index)
+                );
+            }
+
+            // MOVE CAROUSEL
+            function moveFloorPlan(index, manual = true) {
+
+                currentFloorPlan =
+                    (index + floorPlanCards.length) %
+                    floorPlanCards.length;
+
+                const step = getFloorPlanStep();
+
+                floorPlansCarousel.scrollTo({
+                    left: currentFloorPlan * step,
+                    behavior: "smooth"
+                });
+
+                if (manual) {
+                    pauseAutoSlideUntil = Date.now() + 5000;
+                }
+            }
+
+            // NEXT BUTTON
+            if (floorPlanNext) {
+
+                floorPlanNext.addEventListener("click", () => {
+                    moveFloorPlan(currentFloorPlan + 1, true);
+                });
+            }
+
+            // PREVIOUS BUTTON
+            if (floorPlanPrev) {
+
+                floorPlanPrev.addEventListener("click", () => {
+                    moveFloorPlan(currentFloorPlan - 1, true);
+                });
+            }
+
+            // MANUAL SCROLL DETECTION
+            floorPlansCarousel.addEventListener(
+                "scroll",
+                () => {
+
+                    updateFloorPlanIndex();
+
+                    clearTimeout(scrollUpdateTimer);
+
+                    scrollUpdateTimer = setTimeout(() => {
+                        updateFloorPlanIndex();
+                    }, 120);
+
+                },
+                { passive: true }
+            );
+
+            // =====================================
+            // MOUSE DRAG SUPPORT
+            // =====================================
+
+            let isDragging = false;
+            let dragStarted = false;
+            let dragStartX = 0;
+            let dragScrollLeft = 0;
+
+            floorPlansCarousel.addEventListener(
+                "pointerdown",
+                event => {
+
+                    if (event.pointerType !== "mouse") return;
+                    if (event.button !== 0) return;
+
+                    isDragging = true;
+                    dragStarted = false;
+
+                    dragStartX = event.clientX;
+                    dragScrollLeft = floorPlansCarousel.scrollLeft;
+
+                    pauseAutoSlideUntil = Date.now() + 5000;
+
+                    floorPlansCarousel.style.cursor = "grabbing";
+                }
+            );
+
+            floorPlansCarousel.addEventListener(
+                "pointermove",
+                event => {
+
+                    if (!isDragging) return;
+
+                    const distance =
+                        event.clientX - dragStartX;
+
+                    if (Math.abs(distance) > 5) {
+                        dragStarted = true;
+                    }
+
+                    if (dragStarted) {
+
+                        floorPlansCarousel.scrollLeft =
+                            dragScrollLeft - distance;
+
+                    }
+                }
+            );
+
+            function stopFloorPlanDrag() {
+
+                if (!isDragging) return;
+
+                isDragging = false;
+
+                floorPlansCarousel.style.cursor = "grab";
+
+                updateFloorPlanIndex();
+
+                pauseAutoSlideUntil = Date.now() + 5000;
+            }
+
+            floorPlansCarousel.addEventListener(
+                "pointerup",
+                stopFloorPlanDrag
+            );
+
+            floorPlansCarousel.addEventListener(
+                "pointercancel",
+                stopFloorPlanDrag
+            );
+
+            floorPlansCarousel.addEventListener(
+                "pointerleave",
+                stopFloorPlanDrag
+            );
+
+            // PREVENT CLICK AFTER DRAG
+            floorPlansCarousel.addEventListener(
+                "click",
+                event => {
+
+                    if (dragStarted) {
+
+                        event.preventDefault();
+                        event.stopPropagation();
+
+                        dragStarted = false;
+
+                    }
+
+                },
+                true
+            );
+
+            // =====================================
+            // PAUSE ON HOVER / FOCUS
+            // =====================================
+
+            floorPlansCarousel.addEventListener(
+                "mouseenter",
+                () => {
+                    pauseAutoSlideUntil = Date.now() + 5000;
+                }
+            );
+
+            floorPlansCarousel.addEventListener(
+                "focusin",
+                () => {
+                    pauseAutoSlideUntil = Date.now() + 5000;
+                }
+            );
+
+            floorPlansCarousel.addEventListener(
+                "focusout",
+                () => {
+                    pauseAutoSlideUntil = Date.now() + 5000;
+                }
+            );
+
+            // =====================================
+            // AUTOMATIC SLIDE EVERY 3 SECONDS
+            // =====================================
+
+            autoSlideTimer = setInterval(() => {
+
+                if (document.hidden) return;
+                if (isDragging) return;
+                if (Date.now() < pauseAutoSlideUntil) return;
+
+                moveFloorPlan(currentFloorPlan + 1, false);
+
+            }, 3000);
+
+            // =====================================
+            // RESPONSIVE RESIZE
+            // =====================================
+
+            window.addEventListener("resize", () => {
+
+                floorPlansCarousel.scrollTo({
+                    left: currentFloorPlan * getFloorPlanStep(),
+                    behavior: "auto"
+                });
+
+            });
+
+        }
+    }
 
     // =====================================
     // MOBILE NUMBER - DIGITS ONLY
@@ -204,7 +480,6 @@ document.addEventListener("DOMContentLoaded", () => {
         storageSet(mobileKey, String(Date.now()));
         storageSet(emailKey, "registered");
 
-        // Stop future popup display after WhatsApp opens.
         storageSet(POPUP_SUBMITTED_KEY, "true");
     }
 
@@ -316,7 +591,6 @@ document.addEventListener("DOMContentLoaded", () => {
         enquiryPopup.setAttribute("aria-hidden", "true");
         document.body.style.overflow = "";
 
-        // Schedule next popup 30 seconds after closing.
         if (!popupAlreadySubmitted()) {
             schedulePopup();
         }
@@ -335,24 +609,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (enquiryPopup && popupForm) {
 
-        // FIRST POPUP: SHOW IMMEDIATELY WHEN WEBSITE OPENS.
         if (!popupAlreadySubmitted()) {
             showPopup();
         }
 
-        // CLOSE BUTTON
         if (closePopupButton) {
             closePopupButton.addEventListener("click", closePopup);
         }
 
-        // CLOSE WHEN CLICKING OUTSIDE POPUP
         enquiryPopup.addEventListener("click", event => {
             if (event.target === enquiryPopup) {
                 closePopup();
             }
         });
 
-        // CLOSE WITH ESCAPE KEY
         document.addEventListener("keydown", event => {
 
             if (
@@ -363,7 +633,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
 
-        // POPUP FORM SUBMISSION
         popupForm.addEventListener("submit", event => {
 
             event.preventDefault();
@@ -405,7 +674,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             saveEnquiryAttempt(data);
 
-            // STOP FUTURE POPUPS
             clearTimeout(popupTimer);
 
             popupMessage.style.color = "#247044";
@@ -435,6 +703,9 @@ document.addEventListener("DOMContentLoaded", () => {
             { selector: ".section-heading", direction: "up" },
             { selector: ".overview-image", direction: "left" },
             { selector: ".overview-info", direction: "right" },
+
+            { selector: ".floor-plan-item", direction: "right" },
+
             { selector: ".gallery-item:nth-child(odd)", direction: "left" },
             { selector: ".gallery-item:nth-child(even)", direction: "right" },
             { selector: ".residency-image", direction: "left" },

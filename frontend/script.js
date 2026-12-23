@@ -6,6 +6,17 @@
 document.addEventListener("DOMContentLoaded", () => {
 
     // =====================================
+    // CONFIGURATION
+    // =====================================
+
+    const ENQUIRY_MESSAGE =
+        "Hello Panchshil Team,\n\n" +
+        "I am interested in both your residential projects, YOO Villas and 57 Avenue. " +
+        "Please share the project details.\n\n" +
+        "Thank you.";
+
+
+    // =====================================
     // MOBILE NAVIGATION
     // =====================================
 
@@ -181,6 +192,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let popupTimer = null;
 
+
     // SHOW POPUP
 
     function showPopup() {
@@ -287,7 +299,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // ENQUIRY FORM SUBMISSION
     // PANCHSHIL BACKEND + MONGODB + ADMIN GMAIL
     // NO WHATSAPP REDIRECT
-    // NO LOCALSTORAGE SUBMISSION BLOCK
     // =====================================
 
     const enquiryForms = document.querySelectorAll("[data-enquiry-form]");
@@ -301,7 +312,8 @@ document.addEventListener("DOMContentLoaded", () => {
             const status = form.querySelector(".form-status");
             const submitButton = form.querySelector(".enquiry-submit");
 
-            // PREVENT MULTIPLE CLICKS WHILE REQUEST IS RUNNING
+
+            // PREVENT MULTIPLE CLICKS
 
             if (form.dataset.submitting === "true") {
                 return;
@@ -384,13 +396,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? sourceInput.value
                 : "Main Panchshil Website";
 
-            const messageInput = form.querySelector(
-                '[name="message"]'
-            );
 
-            const message = messageInput
-                ? messageInput.value.trim()
-                : "";
+            // USE THE NEW COMMON ENQUIRY MESSAGE
+
+            const message = ENQUIRY_MESSAGE;
 
 
             // PREPARE BACKEND DATA
