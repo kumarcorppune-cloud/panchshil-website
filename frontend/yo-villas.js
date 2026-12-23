@@ -12,6 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const POPUP_SUBMITTED_KEY = "yooVillasEnquirySubmitted";
     const POPUP_INTERVAL = 30000;
+    const REQUEST_TIMEOUT = 120000;
 
     // =====================================
     // MOBILE NAVIGATION
@@ -24,7 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         menuToggle.addEventListener("click", () => {
             const isOpen = mainNav.classList.toggle("active");
-            menuToggle.setAttribute("aria-expanded", isOpen);
+            menuToggle.setAttribute("aria-expanded", String(isOpen));
         });
 
         mainNav.querySelectorAll("a").forEach(link => {
@@ -116,10 +117,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             event.preventDefault();
 
-            const message =
-                "Hello, I am interested in YOO Villas. Please share more details.";
-
-            openWhatsApp(message);
+            openWhatsApp(
+                "Hello, I am interested in YOO Villas. Please share more details."
+            );
         });
     });
 
@@ -133,15 +133,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
             event.preventDefault();
 
-            const message =
-                "Hello, I am interested in YOO Villas. Please share Floor Plan";
-
-            openWhatsApp(message);
+            openWhatsApp(
+                "Hello, I am interested in YOO Villas. Please share Floor Plan."
+            );
         });
     });
 
     // =====================================
-    // MOBILE NUMBER - DIGITS ONLY
+    // MOBILE NUMBER FORMATTING
     // =====================================
 
     function attachMobileFormatting(input) {
@@ -158,6 +157,111 @@ document.addEventListener("DOMContentLoaded", () => {
 
     attachMobileFormatting(mobileInput);
     attachMobileFormatting(popupMobile);
+
+    // =====================================
+    // POPUP ELEMENTS
+    // =====================================
+
+    const enquiryPopup = document.getElementById("enquiryPopup");
+    const closePopupButton = document.getElementById("closeEnquiryPopup");
+    const popupForm = document.getElementById("popupEnquiryForm");
+
+    let popupTimer = null;
+
+    // =====================================
+    // POPUP STORAGE STATUS
+    // =====================================
+
+    function popupAlreadySubmitted() {
+        return storageGet(POPUP_SUBMITTED_KEY) === "true";
+    }
+
+    function saveEnquiryAttempt() {
+        storageSet(POPUP_SUBMITTED_KEY, "true");
+    }
+
+    // =====================================
+    // POPUP FUNCTIONS
+    // =====================================
+
+    function showPopup() {
+
+        if (!enquiryPopup || popupAlreadySubmitted()) return;
+
+        enquiryPopup.classList.add("active");
+        enquiryPopup.setAttribute("aria-hidden", "false");
+
+        document.body.style.overflow = "hidden";
+    }
+
+    function closePopup() {
+
+        if (!enquiryPopup) return;
+
+        enquiryPopup.classList.remove("active");
+        enquiryPopup.setAttribute("aria-hidden", "true");
+
+        document.body.style.overflow = "";
+
+        if (!popupAlreadySubmitted()) {
+            schedulePopup();
+        }
+    }
+
+    function closePopupAfterSuccess() {
+
+        if (!enquiryPopup) return;
+
+        clearTimeout(popupTimer);
+
+        enquiryPopup.classList.remove("active");
+        enquiryPopup.setAttribute("aria-hidden", "true");
+
+        document.body.style.overflow = "";
+    }
+
+    function schedulePopup() {
+
+        clearTimeout(popupTimer);
+
+        if (!enquiryPopup || popupAlreadySubmitted()) return;
+
+        popupTimer = setTimeout(() => {
+            showPopup();
+        }, POPUP_INTERVAL);
+    }
+
+    // =====================================
+    // POPUP INITIALIZATION
+    // =====================================
+
+    if (enquiryPopup && popupForm) {
+
+        if (!popupAlreadySubmitted()) {
+            showPopup();
+        }
+
+        if (closePopupButton) {
+            closePopupButton.addEventListener("click", closePopup);
+        }
+
+        enquiryPopup.addEventListener("click", event => {
+
+            if (event.target === enquiryPopup) {
+                closePopup();
+            }
+        });
+
+        document.addEventListener("keydown", event => {
+
+            if (
+                event.key === "Escape" &&
+                enquiryPopup.classList.contains("active")
+            ) {
+                closePopup();
+            }
+        });
+    }
 
     // =====================================
     // SHARED FORM VALIDATION
@@ -177,50 +281,21 @@ document.addEventListener("DOMContentLoaded", () => {
             return "Please enter a valid email address.";
         }
 
-        if (data.properties.length === 0) {
+        if (!Array.isArray(data.properties) || data.properties.length === 0) {
             return "Please select YOO Villas, 57 Avenue, or both.";
+        }
+
+        const validProjects = ["YOO Villas", "57 Avenue"];
+
+        if (!data.properties.every(project => validProjects.includes(project))) {
+            return "Please select a valid project.";
         }
 
         if (!data.robot) {
             return "Please confirm I am not a robot.";
         }
 
-        const mobileKey = "panchshil_mobile_" + data.mobile;
-        const emailKey = "panchshil_email_" + data.email.toLowerCase();
-
-        const mobileUsedAt = storageGet(mobileKey);
-        const emailUsed = storageGet(emailKey);
-
-        const now = Date.now();
-        const thirtyDays = 30 * 24 * 60 * 60 * 1000;
-
-        if (
-            mobileUsedAt &&
-            now - Number(mobileUsedAt) < thirtyDays
-        ) {
-            return "This mobile number has already been used. Please try after 30 days.";
-        }
-
-        if (emailUsed) {
-            return "This email address has already been registered.";
-        }
-
         return "";
-    }
-
-    // =====================================
-    // SAVE SUCCESSFUL ENQUIRY ATTEMPT
-    // =====================================
-
-    function saveEnquiryAttempt(data) {
-
-        const mobileKey = "panchshil_mobile_" + data.mobile;
-        const emailKey = "panchshil_email_" + data.email.toLowerCase();
-
-        storageSet(mobileKey, String(Date.now()));
-        storageSet(emailKey, "registered");
-
-        storageSet(POPUP_SUBMITTED_KEY, "true");
     }
 
     // =====================================
@@ -229,61 +304,185 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function submitEnquiry(data, enquirySource) {
 
-        const response = await fetch(API_URL, {
+        const controller = new AbortController();
 
-            method: "POST",
-
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            },
-
-            body: JSON.stringify({
-
-                name: data.name,
-                phone: data.mobile,
-                email: data.email,
-                projects: data.properties,
-                message: "Customer enquiry for " +
-                    data.properties.join(", "),
-                enquirySource: enquirySource
-
-            })
-
-        });
-
-        let result = {};
+        const timeoutId = setTimeout(() => {
+            controller.abort();
+        }, REQUEST_TIMEOUT);
 
         try {
-            result = await response.json();
+
+            const response = await fetch(API_URL, {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+
+                body: JSON.stringify({
+
+                    name: data.name,
+                    phone: data.mobile,
+                    email: data.email,
+                    projects: data.properties,
+
+                    message:
+                        "Customer enquiry for " +
+                        data.properties.join(", "),
+
+                    enquirySource: enquirySource
+
+                }),
+
+                signal: controller.signal
+
+            });
+
+            const responseText = await response.text();
+
+            let result = {};
+
+            if (responseText) {
+                try {
+                    result = JSON.parse(responseText);
+                } catch (error) {
+                    throw new Error(
+                        "Server returned an invalid response. Please try again later."
+                    );
+                }
+            }
+
+            if (!response.ok || result.success !== true) {
+
+                throw new Error(
+                    result.message ||
+                    "Unable to submit your enquiry. Please try again."
+                );
+            }
+
+            return result;
+
         } catch (error) {
-            result = {};
-        }
 
-        if (!response.ok || result.success !== true) {
-            throw new Error(
-                result.message ||
-                "Unable to submit your enquiry. Please try again."
-            );
-        }
+            if (error.name === "AbortError") {
+                throw new Error(
+                    "The request timed out. Please check your enquiry status with our team before submitting again."
+                );
+            }
 
-        return result;
+            if (error instanceof TypeError) {
+                throw new Error(
+                    "Network connection failed. Please check your internet connection and try again."
+                );
+            }
+
+            throw error;
+
+        } finally {
+
+            clearTimeout(timeoutId);
+        }
     }
 
     // =====================================
-    // CLOSE POPUP AFTER SUCCESS
+    // SHARED FORM SUBMISSION HANDLER
     // =====================================
 
-    function closePopupAfterSuccess() {
+    async function handleFormSubmission(options) {
 
-        if (!enquiryPopup) return;
+        const {
+            event,
+            form,
+            messageElement,
+            nameInput,
+            mobileField,
+            emailInput,
+            robotInput,
+            projectSelector,
+            enquirySource,
+            successCallback
+        } = options;
 
-        clearTimeout(popupTimer);
+        event.preventDefault();
 
-        enquiryPopup.classList.remove("active");
-        enquiryPopup.setAttribute("aria-hidden", "true");
+        if (!form || !messageElement) return;
 
-        document.body.style.overflow = "";
+        const submitButton =
+            form.querySelector('button[type="submit"]');
+
+        if (submitButton && submitButton.disabled) return;
+
+        const originalButtonText = submitButton
+            ? submitButton.textContent
+            : "";
+
+        const data = {
+
+            name: nameInput ? nameInput.value.trim() : "",
+
+            mobile: mobileField ? mobileField.value.trim() : "",
+
+            email: emailInput ? emailInput.value.trim() : "",
+
+            robot: robotInput ? robotInput.checked : false,
+
+            properties: Array.from(
+                form.querySelectorAll(projectSelector)
+            ).map(input => input.value)
+
+        };
+
+        messageElement.textContent = "";
+        messageElement.style.color = "#B42318";
+
+        const validationError = validateEnquiry(data);
+
+        if (validationError) {
+            messageElement.textContent = validationError;
+            return;
+        }
+
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = "SUBMITTING...";
+        }
+
+        try {
+
+            await submitEnquiry(data, enquirySource);
+
+            saveEnquiryAttempt();
+
+            messageElement.style.color = "#247044";
+
+            messageElement.textContent =
+                "Thank you! Your enquiry has been submitted successfully. Our team will contact you soon.";
+
+            form.reset();
+
+            if (successCallback) {
+                successCallback();
+            }
+
+        } catch (error) {
+
+            console.error(enquirySource + " error:", error);
+
+            messageElement.style.color = "#B42318";
+
+            messageElement.textContent =
+                error.message ||
+                "Unable to submit your enquiry. Please try again.";
+
+        } finally {
+
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent = originalButtonText;
+            }
+        }
     }
 
     // =====================================
@@ -295,256 +494,82 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (interestForm && formMessage) {
 
-        interestForm.addEventListener("submit", async event => {
+        interestForm.addEventListener("submit", event => {
 
-            event.preventDefault();
+            handleFormSubmission({
 
-            const submitButton =
-                interestForm.querySelector('button[type="submit"]');
+                event,
 
-            const data = {
+                form: interestForm,
 
-                name: document.getElementById("fullName").value.trim(),
+                messageElement: formMessage,
 
-                mobile: mobileInput
-                    ? mobileInput.value.trim()
-                    : "",
+                nameInput: document.getElementById("fullName"),
 
-                email: document.getElementById("email").value.trim(),
+                mobileField: mobileInput,
 
-                robot: document.getElementById("robotCheck").checked,
+                emailInput: document.getElementById("email"),
 
-                properties: Array.from(
-                    interestForm.querySelectorAll(
-                        'input[name="property"]:checked'
-                    )
-                ).map(input => input.value)
+                robotInput: document.getElementById("robotCheck"),
 
-            };
+                projectSelector: 'input[name="property"]:checked',
 
-            formMessage.textContent = "";
-            formMessage.style.color = "#B42318";
+                enquirySource: "YOO Villas - Bottom Enquiry Form",
 
-            const error = validateEnquiry(data);
+                successCallback: () => {
 
-            if (error) {
-                formMessage.textContent = error;
-                return;
-            }
+                    clearTimeout(popupTimer);
 
-            if (submitButton) {
-                submitButton.disabled = true;
-                submitButton.textContent = "SUBMITTING...";
-            }
-
-            try {
-
-                await submitEnquiry(data, "YOO Villas - Bottom Enquiry Form");
-
-                saveEnquiryAttempt(data);
-
-                clearTimeout(popupTimer);
-
-                closePopupAfterSuccess();
-
-                formMessage.style.color = "#247044";
-
-                formMessage.textContent =
-                    "Thank you! Your enquiry has been submitted successfully. Our team will contact you soon.";
-
-                interestForm.reset();
-
-            } catch (error) {
-
-                console.error("Main enquiry error:", error);
-
-                formMessage.style.color = "#B42318";
-
-                formMessage.textContent =
-                    error.message ||
-                    "Unable to submit your enquiry. Please try again.";
-
-            } finally {
-
-                if (submitButton) {
-                    submitButton.disabled = false;
-                    submitButton.textContent = "SUBMIT";
-                }
-
-            }
-
-        });
-    }
-
-    // =====================================
-    // ENQUIRY POPUP - IMMEDIATE + EVERY 30 SEC
-    // =====================================
-
-    const enquiryPopup = document.getElementById("enquiryPopup");
-    const closePopupButton = document.getElementById("closeEnquiryPopup");
-    const popupForm = document.getElementById("popupEnquiryForm");
-
-    let popupTimer = null;
-
-    function popupAlreadySubmitted() {
-        return storageGet(POPUP_SUBMITTED_KEY) === "true";
-    }
-
-    function showPopup() {
-
-        if (!enquiryPopup || popupAlreadySubmitted()) return;
-
-        enquiryPopup.classList.add("active");
-        enquiryPopup.setAttribute("aria-hidden", "false");
-        document.body.style.overflow = "hidden";
-
-        const firstInput = document.getElementById("popupName");
-
-        if (firstInput) {
-            firstInput.focus();
-        }
-    }
-
-    function closePopup() {
-
-        if (!enquiryPopup) return;
-
-        enquiryPopup.classList.remove("active");
-        enquiryPopup.setAttribute("aria-hidden", "true");
-        document.body.style.overflow = "";
-
-        if (!popupAlreadySubmitted()) {
-            schedulePopup();
-        }
-    }
-
-    function schedulePopup() {
-
-        clearTimeout(popupTimer);
-
-        if (popupAlreadySubmitted()) return;
-
-        popupTimer = setTimeout(() => {
-            showPopup();
-        }, POPUP_INTERVAL);
-    }
-
-    if (enquiryPopup && popupForm) {
-
-        if (!popupAlreadySubmitted()) {
-            showPopup();
-        }
-
-        if (closePopupButton) {
-            closePopupButton.addEventListener("click", closePopup);
-        }
-
-        enquiryPopup.addEventListener("click", event => {
-
-            if (event.target === enquiryPopup) {
-                closePopup();
-            }
-
-        });
-
-        document.addEventListener("keydown", event => {
-
-            if (
-                event.key === "Escape" &&
-                enquiryPopup.classList.contains("active")
-            ) {
-                closePopup();
-            }
-
-        });
-
-        // =====================================
-        // POPUP FORM SUBMISSION
-        // =====================================
-
-        popupForm.addEventListener("submit", async event => {
-
-            event.preventDefault();
-
-            const popupMessage =
-                document.getElementById("popupMessage");
-
-            const submitButton =
-                popupForm.querySelector('button[type="submit"]');
-
-            const data = {
-
-                name: document.getElementById("popupName").value.trim(),
-
-                mobile: popupMobile
-                    ? popupMobile.value.trim()
-                    : "",
-
-                email: document.getElementById("popupEmail").value.trim(),
-
-                robot: document.getElementById("popupRobot").checked,
-
-                properties: Array.from(
-                    popupForm.querySelectorAll(
-                        'input[name="popupProperty"]:checked'
-                    )
-                ).map(input => input.value)
-
-            };
-
-            popupMessage.textContent = "";
-            popupMessage.style.color = "#B42318";
-
-            const error = validateEnquiry(data);
-
-            if (error) {
-                popupMessage.textContent = error;
-                return;
-            }
-
-            if (submitButton) {
-                submitButton.disabled = true;
-                submitButton.textContent = "SUBMITTING...";
-            }
-
-            try {
-
-                await submitEnquiry(data, "YOO Villas - Popup Enquiry");
-
-                saveEnquiryAttempt(data);
-
-                clearTimeout(popupTimer);
-
-                popupMessage.style.color = "#247044";
-
-                popupMessage.textContent =
-                    "Thank you! Your enquiry has been submitted successfully. Our team will contact you soon.";
-
-                popupForm.reset();
-
-                setTimeout(() => {
                     closePopupAfterSuccess();
-                }, 1500);
-
-            } catch (error) {
-
-                console.error("Popup enquiry error:", error);
-
-                popupMessage.style.color = "#B42318";
-
-                popupMessage.textContent =
-                    error.message ||
-                    "Unable to submit your enquiry. Please try again.";
-
-            } finally {
-
-                if (submitButton) {
-                    submitButton.disabled = false;
-                    submitButton.textContent = "SUBMIT ENQUIRY";
                 }
 
-            }
+            });
+        });
+    }
 
+    // =====================================
+    // POPUP FORM SUBMISSION
+    // =====================================
+
+    if (popupForm) {
+
+        popupForm.addEventListener("submit", event => {
+
+            handleFormSubmission({
+
+                event,
+
+                form: popupForm,
+
+                messageElement:
+                    document.getElementById("popupMessage"),
+
+                nameInput:
+                    document.getElementById("popupName"),
+
+                mobileField: popupMobile,
+
+                emailInput:
+                    document.getElementById("popupEmail"),
+
+                robotInput:
+                    document.getElementById("popupRobot"),
+
+                projectSelector:
+                    'input[name="popupProperty"]:checked',
+
+                enquirySource: "YOO Villas - Popup Enquiry",
+
+                successCallback: () => {
+
+                    clearTimeout(popupTimer);
+
+                    setTimeout(() => {
+                        closePopupAfterSuccess();
+                    }, 1500);
+                }
+
+            });
         });
     }
 
@@ -557,16 +582,27 @@ document.addEventListener("DOMContentLoaded", () => {
     if (main) {
 
         const animationGroups = [
+
             { selector: ".section-heading", direction: "up" },
+
             { selector: ".overview-image", direction: "left" },
+
             { selector: ".overview-info", direction: "right" },
+
             { selector: ".gallery-item:nth-child(odd)", direction: "left" },
+
             { selector: ".gallery-item:nth-child(even)", direction: "right" },
+
             { selector: ".residency-image", direction: "left" },
+
             { selector: ".residency-info", direction: "right" },
+
             { selector: ".location-map", direction: "right" },
+
             { selector: ".location-info", direction: "left" },
+
             { selector: ".register-card", direction: "right" }
+
         ];
 
         const animatedElements = new Set();
@@ -587,14 +623,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
                 element.classList.add("reveal-" + group.direction);
-
             });
-
         });
 
         if ("IntersectionObserver" in window) {
 
             const animationObserver = new IntersectionObserver(
+
                 entries => {
 
                     entries.forEach(entry => {
@@ -604,10 +639,9 @@ document.addEventListener("DOMContentLoaded", () => {
                         } else {
                             entry.target.classList.remove("is-visible");
                         }
-
                     });
-
                 },
+
                 {
                     root: main,
                     threshold: 0.12,
@@ -624,7 +658,6 @@ document.addEventListener("DOMContentLoaded", () => {
             animatedElements.forEach(element => {
                 element.classList.add("is-visible");
             });
-
         }
     }
 

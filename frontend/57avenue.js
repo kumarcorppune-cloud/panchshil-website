@@ -6,10 +6,12 @@ document.addEventListener("DOMContentLoaded", () => {
     // =====================================
 
     const WHATSAPP_NUMBER = "918830996497";
-    const API_URL = "https://panchshil-website-h1fn.onrender.com/api/enquiries";
+    const API_URL =
+        "https://panchshil-website-h1fn.onrender.com/api/enquiries";
 
     const POPUP_SUBMITTED_KEY = "avenue57EnquirySubmitted";
     const POPUP_INTERVAL = 30000;
+    const REQUEST_TIMEOUT = 120000;
 
     // =====================================
     // MOBILE NAVIGATION
@@ -22,7 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         menuToggle.addEventListener("click", () => {
             const isOpen = mainNav.classList.toggle("active");
-            menuToggle.setAttribute("aria-expanded", isOpen);
+            menuToggle.setAttribute("aria-expanded", String(isOpen));
         });
 
         mainNav.querySelectorAll("a").forEach(link => {
@@ -55,6 +57,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // =====================================
     // SAFE LOCAL STORAGE
+    // Only used to remember popup submission.
+    // No browser-side mobile/email cooldown.
     // =====================================
 
     function storageGet(key) {
@@ -76,6 +80,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // =====================================
     // WHATSAPP FUNCTION
+    // Used only by Gallery and Floor Plans.
+    // Never used for form submission.
     // =====================================
 
     function openWhatsApp(message) {
@@ -97,10 +103,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (whatsappWindow) {
             whatsappWindow.opener = null;
-            return true;
+        } else {
+            window.location.href = url;
         }
 
-        window.location.href = url;
         return true;
     }
 
@@ -111,13 +117,11 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".gallery-item").forEach(item => {
 
         item.addEventListener("click", event => {
-
             event.preventDefault();
 
-            const message =
-                "Hello, I am interested in 57 Avenue. Please share me details.";
-
-            openWhatsApp(message);
+            openWhatsApp(
+                "Hello, I am interested in 57 Avenue. Please share me details."
+            );
         });
     });
 
@@ -128,258 +132,16 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".floor-plan-item").forEach(item => {
 
         item.addEventListener("click", event => {
-
             event.preventDefault();
 
-            const message =
-                "Hello, I am interested in 57 Avenue. Please share Floor Plan";
-
-            openWhatsApp(message);
+            openWhatsApp(
+                "Hello, I am interested in 57 Avenue. Please share Floor Plan"
+            );
         });
     });
 
     // =====================================
-    // FLOOR PLANS CAROUSEL
-    // =====================================
-
-    const floorPlansCarousel =
-        document.getElementById("floorPlansCarousel");
-
-    const floorPlanPrev =
-        document.getElementById("floorPlanPrev");
-
-    const floorPlanNext =
-        document.getElementById("floorPlanNext");
-
-    if (floorPlansCarousel) {
-
-        const floorPlanCards = Array.from(
-            floorPlansCarousel.querySelectorAll(".floor-plan-item")
-        );
-
-        if (floorPlanCards.length > 0) {
-
-            let currentFloorPlan = 0;
-            let pauseAutoSlideUntil = 0;
-            let scrollUpdateTimer = null;
-
-            function getFloorPlanStep() {
-
-                const cardWidth =
-                    floorPlanCards[0].getBoundingClientRect().width;
-
-                const styles = window.getComputedStyle(
-                    floorPlansCarousel
-                );
-
-                const gap =
-                    parseFloat(styles.columnGap) ||
-                    parseFloat(styles.gap) ||
-                    0;
-
-                return cardWidth + gap;
-            }
-
-            function updateFloorPlanIndex() {
-
-                const step = getFloorPlanStep();
-
-                if (step <= 0) return;
-
-                const index = Math.round(
-                    floorPlansCarousel.scrollLeft / step
-                );
-
-                currentFloorPlan = Math.max(
-                    0,
-                    Math.min(floorPlanCards.length - 1, index)
-                );
-            }
-
-            function moveFloorPlan(index, manual = true) {
-
-                currentFloorPlan =
-                    (index + floorPlanCards.length) %
-                    floorPlanCards.length;
-
-                floorPlansCarousel.scrollTo({
-                    left: currentFloorPlan * getFloorPlanStep(),
-                    behavior: "smooth"
-                });
-
-                if (manual) {
-                    pauseAutoSlideUntil = Date.now() + 5000;
-                }
-            }
-
-            if (floorPlanNext) {
-                floorPlanNext.addEventListener("click", () => {
-                    moveFloorPlan(currentFloorPlan + 1, true);
-                });
-            }
-
-            if (floorPlanPrev) {
-                floorPlanPrev.addEventListener("click", () => {
-                    moveFloorPlan(currentFloorPlan - 1, true);
-                });
-            }
-
-            floorPlansCarousel.addEventListener(
-                "scroll",
-                () => {
-
-                    updateFloorPlanIndex();
-
-                    clearTimeout(scrollUpdateTimer);
-
-                    scrollUpdateTimer = setTimeout(() => {
-                        updateFloorPlanIndex();
-                    }, 120);
-
-                },
-                { passive: true }
-            );
-
-            // MOUSE DRAG SUPPORT
-
-            let isDragging = false;
-            let dragStarted = false;
-            let dragStartX = 0;
-            let dragScrollLeft = 0;
-
-            floorPlansCarousel.addEventListener(
-                "pointerdown",
-                event => {
-
-                    if (event.pointerType !== "mouse") return;
-                    if (event.button !== 0) return;
-
-                    isDragging = true;
-                    dragStarted = false;
-
-                    dragStartX = event.clientX;
-                    dragScrollLeft = floorPlansCarousel.scrollLeft;
-
-                    pauseAutoSlideUntil = Date.now() + 5000;
-
-                    floorPlansCarousel.style.cursor = "grabbing";
-                }
-            );
-
-            floorPlansCarousel.addEventListener(
-                "pointermove",
-                event => {
-
-                    if (!isDragging) return;
-
-                    const distance = event.clientX - dragStartX;
-
-                    if (Math.abs(distance) > 5) {
-                        dragStarted = true;
-                    }
-
-                    if (dragStarted) {
-                        floorPlansCarousel.scrollLeft =
-                            dragScrollLeft - distance;
-                    }
-                }
-            );
-
-            function stopFloorPlanDrag() {
-
-                if (!isDragging) return;
-
-                isDragging = false;
-
-                floorPlansCarousel.style.cursor = "grab";
-
-                updateFloorPlanIndex();
-
-                pauseAutoSlideUntil = Date.now() + 5000;
-            }
-
-            floorPlansCarousel.addEventListener(
-                "pointerup",
-                stopFloorPlanDrag
-            );
-
-            floorPlansCarousel.addEventListener(
-                "pointercancel",
-                stopFloorPlanDrag
-            );
-
-            floorPlansCarousel.addEventListener(
-                "pointerleave",
-                stopFloorPlanDrag
-            );
-
-            floorPlansCarousel.addEventListener(
-                "click",
-                event => {
-
-                    if (dragStarted) {
-
-                        event.preventDefault();
-                        event.stopPropagation();
-
-                        dragStarted = false;
-                    }
-
-                },
-                true
-            );
-
-            // PAUSE ON HOVER / FOCUS
-
-            floorPlansCarousel.addEventListener(
-                "mouseenter",
-                () => {
-                    pauseAutoSlideUntil = Date.now() + 5000;
-                }
-            );
-
-            floorPlansCarousel.addEventListener(
-                "focusin",
-                () => {
-                    pauseAutoSlideUntil = Date.now() + 5000;
-                }
-            );
-
-            floorPlansCarousel.addEventListener(
-                "focusout",
-                () => {
-                    pauseAutoSlideUntil = Date.now() + 5000;
-                }
-            );
-
-            // AUTOMATIC SLIDE EVERY 3 SECONDS
-
-            const autoSlideTimer = setInterval(() => {
-
-                if (document.hidden) return;
-                if (isDragging) return;
-                if (Date.now() < pauseAutoSlideUntil) return;
-
-                moveFloorPlan(currentFloorPlan + 1, false);
-
-            }, 3000);
-
-            // RESPONSIVE RESIZE
-
-            window.addEventListener("resize", () => {
-
-                floorPlansCarousel.scrollTo({
-                    left: currentFloorPlan * getFloorPlanStep(),
-                    behavior: "auto"
-                });
-
-            });
-
-        }
-    }
-
-    // =====================================
-    // MOBILE NUMBER - DIGITS ONLY
+    // MOBILE NUMBER FORMATTING
     // =====================================
 
     function attachMobileFormatting(input) {
@@ -398,7 +160,7 @@ document.addEventListener("DOMContentLoaded", () => {
     attachMobileFormatting(popupMobile);
 
     // =====================================
-    // SHARED FORM VALIDATION
+    // FORM VALIDATION
     // =====================================
 
     function validateEnquiry(data) {
@@ -415,32 +177,20 @@ document.addEventListener("DOMContentLoaded", () => {
             return "Please enter a valid email address.";
         }
 
-        if (data.properties.length === 0) {
-            return "Please select 57 Avenue, Yo Villas, or both.";
+        if (!Array.isArray(data.properties) || data.properties.length === 0) {
+            return "Please select 57 Avenue, YOO Villas, or both.";
+        }
+
+        const allowedProperties = ["57 Avenue", "YOO Villas"];
+
+        if (!data.properties.every(property =>
+            allowedProperties.includes(property)
+        )) {
+            return "Please select a valid property.";
         }
 
         if (!data.robot) {
             return "Please confirm I am not a robot.";
-        }
-
-        const mobileKey = "panchshil_mobile_" + data.mobile;
-        const emailKey = "panchshil_email_" + data.email.toLowerCase();
-
-        const mobileUsedAt = storageGet(mobileKey);
-        const emailUsed = storageGet(emailKey);
-
-        const now = Date.now();
-        const thirtyDays = 30 * 24 * 60 * 60 * 1000;
-
-        if (
-            mobileUsedAt &&
-            now - Number(mobileUsedAt) < thirtyDays
-        ) {
-            return "This mobile number has already been used. Please try after 30 days.";
-        }
-
-        if (emailUsed) {
-            return "This email address has already been registered.";
         }
 
         return "";
@@ -450,19 +200,13 @@ document.addEventListener("DOMContentLoaded", () => {
     // SAVE SUCCESSFUL ENQUIRY
     // =====================================
 
-    function saveEnquiryAttempt(data) {
-
-        const mobileKey = "panchshil_mobile_" + data.mobile;
-        const emailKey = "panchshil_email_" + data.email.toLowerCase();
-
-        storageSet(mobileKey, String(Date.now()));
-        storageSet(emailKey, "registered");
-
+    function saveEnquiryAttempt() {
         storageSet(POPUP_SUBMITTED_KEY, "true");
     }
 
     // =====================================
     // SEND ENQUIRY TO BACKEND
+    // WITH 120-SECOND TIMEOUT
     // =====================================
 
     async function submitEnquiry(data, enquirySource) {
@@ -479,35 +223,70 @@ document.addEventListener("DOMContentLoaded", () => {
             enquirySource: enquirySource
         };
 
-        const response = await fetch(API_URL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            },
-            body: JSON.stringify(payload)
-        });
+        const controller = new AbortController();
 
-        let result = {};
+        const timeoutId = setTimeout(() => {
+            controller.abort();
+        }, REQUEST_TIMEOUT);
 
         try {
-            result = await response.json();
+
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify(payload),
+                signal: controller.signal
+            });
+
+            const responseText = await response.text();
+
+            let result = {};
+
+            if (responseText) {
+                try {
+                    result = JSON.parse(responseText);
+                } catch (error) {
+                    throw new Error(
+                        "The server returned an invalid response. Please try again."
+                    );
+                }
+            }
+
+            if (!response.ok || result.success !== true) {
+                throw new Error(
+                    result.message ||
+                    "Unable to submit your enquiry. Please try again."
+                );
+            }
+
+            return result;
+
         } catch (error) {
-            result = {};
-        }
 
-        if (!response.ok || result.success !== true) {
-            throw new Error(
-                result.message ||
-                "Unable to submit your enquiry. Please try again."
-            );
-        }
+            if (error.name === "AbortError") {
+                throw new Error(
+                    "The request timed out. Please try again."
+                );
+            }
 
-        return result;
+            if (error instanceof TypeError) {
+                throw new Error(
+                    "Unable to connect to the server. Please check your internet connection and try again."
+                );
+            }
+
+            throw error;
+
+        } finally {
+            clearTimeout(timeoutId);
+        }
     }
 
     // =====================================
-    // FORM SUBMISSION HELPER
+    // SHARED FORM SUBMISSION HANDLER
     // =====================================
 
     async function handleFormSubmission({
@@ -517,6 +296,12 @@ document.addEventListener("DOMContentLoaded", () => {
         submitButton,
         successMessage
     }) {
+
+        if (!messageElement) return false;
+
+        if (submitButton && submitButton.disabled) {
+            return false;
+        }
 
         messageElement.textContent = "";
         messageElement.style.color = "#B42318";
@@ -541,7 +326,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             await submitEnquiry(data, source);
 
-            saveEnquiryAttempt(data);
+            saveEnquiryAttempt();
 
             messageElement.style.color = "#247044";
             messageElement.textContent = successMessage;
@@ -586,11 +371,15 @@ document.addEventListener("DOMContentLoaded", () => {
             const submitButton =
                 interestForm.querySelector('button[type="submit"]');
 
+            const nameField = document.getElementById("fullName");
+            const emailField = document.getElementById("email");
+            const robotField = document.getElementById("robotCheck");
+
             const data = {
-                name: document.getElementById("fullName").value.trim(),
+                name: nameField ? nameField.value.trim() : "",
                 mobile: mobileInput ? mobileInput.value.trim() : "",
-                email: document.getElementById("email").value.trim(),
-                robot: document.getElementById("robotCheck").checked,
+                email: emailField ? emailField.value.trim() : "",
+                robot: robotField ? robotField.checked : false,
 
                 properties: Array.from(
                     interestForm.querySelectorAll(
@@ -607,17 +396,23 @@ document.addEventListener("DOMContentLoaded", () => {
                 successMessage:
                     "Thank you! Your enquiry has been submitted successfully. Our team will contact you shortly."
             });
-
         });
     }
 
     // =====================================
-    // ENQUIRY POPUP - IMMEDIATE + EVERY 30 SEC
+    // ENQUIRY POPUP
+    // IMMEDIATE + EVERY 30 SECONDS
     // =====================================
 
     const enquiryPopup = document.getElementById("enquiryPopup");
-    const closePopupButton = document.getElementById("closeEnquiryPopup");
-    const popupForm = document.getElementById("popupEnquiryForm");
+    const closePopupButton =
+        document.getElementById("closeEnquiryPopup");
+
+    const popupForm =
+        document.getElementById("popupEnquiryForm");
+
+    const popupMessage =
+        document.getElementById("popupMessage");
 
     let popupTimer = null;
 
@@ -664,7 +459,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }, POPUP_INTERVAL);
     }
 
-    if (enquiryPopup && popupForm) {
+    if (enquiryPopup && popupForm && popupMessage) {
 
         if (!popupAlreadySubmitted()) {
             showPopup();
@@ -694,17 +489,34 @@ document.addEventListener("DOMContentLoaded", () => {
 
             event.preventDefault();
 
-            const popupMessage =
-                document.getElementById("popupMessage");
-
             const submitButton =
                 popupForm.querySelector('button[type="submit"]');
 
+            const popupNameField =
+                document.getElementById("popupName");
+
+            const popupEmailField =
+                document.getElementById("popupEmail");
+
+            const popupRobotField =
+                document.getElementById("popupRobot");
+
             const data = {
-                name: document.getElementById("popupName").value.trim(),
-                mobile: popupMobile ? popupMobile.value.trim() : "",
-                email: document.getElementById("popupEmail").value.trim(),
-                robot: document.getElementById("popupRobot").checked,
+                name: popupNameField
+                    ? popupNameField.value.trim()
+                    : "",
+
+                mobile: popupMobile
+                    ? popupMobile.value.trim()
+                    : "",
+
+                email: popupEmailField
+                    ? popupEmailField.value.trim()
+                    : "",
+
+                robot: popupRobotField
+                    ? popupRobotField.checked
+                    : false,
 
                 properties: Array.from(
                     popupForm.querySelectorAll(
@@ -733,7 +545,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.body.style.overflow = "";
 
             }, 1200);
-
         });
     }
 
@@ -777,7 +588,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
 
                 element.classList.add("reveal-" + group.direction);
-
             });
         });
 
@@ -793,9 +603,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         } else {
                             entry.target.classList.remove("is-visible");
                         }
-
                     });
-
                 },
                 {
                     root: main,
@@ -813,7 +621,6 @@ document.addEventListener("DOMContentLoaded", () => {
             animatedElements.forEach(element => {
                 element.classList.add("is-visible");
             });
-
         }
     }
 

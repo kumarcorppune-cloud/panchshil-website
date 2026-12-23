@@ -23,31 +23,36 @@ const allowedOrigins = [
     "http://127.0.0.1:5500"
 ];
 
-app.use(cors({
+const corsOptions = {
     origin: function (origin, callback) {
 
-        // Allow requests without an Origin header
-        if (!origin) {
+        if (!origin || allowedOrigins.includes(origin)) {
             return callback(null, true);
         }
 
-        if (allowedOrigins.includes(origin)) {
-            return callback(null, true);
-        }
+        console.error("CORS blocked origin:", origin);
 
         return callback(
-            new Error("Not allowed by CORS")
+            new Error("Origin not allowed by Panchshil CORS policy")
         );
     },
+
     methods: ["GET", "POST", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Accept"]
+
+    allowedHeaders: ["Content-Type", "Accept"],
+
+    optionsSuccessStatus: 204
+};
+
+app.use(cors(corsOptions));
+
+// =====================================
+// BODY PARSING
+// =====================================
+
+app.use(express.json({
+    limit: "1mb"
 }));
-
-// =====================================
-// BODY PARSING MIDDLEWARE
-// =====================================
-
-app.use(express.json({ limit: "1mb" }));
 
 app.use(express.urlencoded({
     extended: true,
@@ -55,23 +60,57 @@ app.use(express.urlencoded({
 }));
 
 // =====================================
-// ENQUIRY API ROUTES
-// =====================================
-
-app.use("/api/enquiries", enquiryRoutes);
-
-// =====================================
-// HEALTH CHECK ROUTE
+// HEALTH CHECK
 // =====================================
 
 app.get("/", (req, res) => {
 
     res.status(200).json({
-
         success: true,
-
         message: "Panchshil Backend is running successfully!"
+    });
 
+});
+
+// =====================================
+// ENQUIRY API
+// =====================================
+
+app.use("/api/enquiries", enquiryRoutes);
+
+// =====================================
+// UNKNOWN ROUTES
+// =====================================
+
+app.use((req, res) => {
+
+    res.status(404).json({
+        success: false,
+        message: "API route not found."
+    });
+
+});
+
+// =====================================
+// ERROR HANDLER
+// =====================================
+
+app.use((error, req, res, next) => {
+
+    console.error("Server Error:", error.message);
+
+    if (res.headersSent) {
+        return next(error);
+    }
+
+    const isCorsError =
+        error.message.includes("CORS policy");
+
+    res.status(isCorsError ? 403 : 500).json({
+        success: false,
+        message: isCorsError
+            ? "Request origin is not allowed."
+            : "Internal server error."
     });
 
 });
@@ -83,34 +122,35 @@ app.get("/", (req, res) => {
 const PORT = process.env.PORT || 5000;
 
 // =====================================
-// START SERVER AFTER DATABASE CONNECTION
+// START SERVER
 // =====================================
 
-const startServer = async () => {
+async function startServer() {
 
     try {
 
         await connectDB();
 
-        app.listen(PORT, () => {
+        app.listen(PORT, "0.0.0.0", () => {
 
             console.log(
                 `Panchshil Backend running on port ${PORT}`
             );
+
+            console.log("MongoDB connection established.");
 
         });
 
     } catch (error) {
 
         console.error(
-            "Server startup failed:",
+            "MongoDB / Server Startup Failed:",
             error.message
         );
 
         process.exit(1);
 
     }
-
-};
+}
 
 startServer();

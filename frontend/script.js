@@ -15,6 +15,11 @@ document.addEventListener("DOMContentLoaded", () => {
         "Please share the project details.\n\n" +
         "Thank you.";
 
+    const API_URL =
+        "https://panchshil-website-h1fn.onrender.com/api/enquiries";
+
+    const REQUEST_TIMEOUT = 120000;
+
 
     // =====================================
     // MOBILE NAVIGATION
@@ -305,17 +310,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     enquiryForms.forEach(form => {
 
+        const status = form.querySelector(".form-status");
+        const submitButton = form.querySelector(".enquiry-submit");
+
+        const originalButtonHTML = submitButton
+            ? submitButton.innerHTML
+            : "";
+
         form.addEventListener("submit", async event => {
 
             event.preventDefault();
 
-            const status = form.querySelector(".form-status");
-            const submitButton = form.querySelector(".enquiry-submit");
+            // Prevent duplicate submissions
 
-
-            // PREVENT MULTIPLE CLICKS
-
-            if (form.dataset.submitting === "true") {
+            if (
+                form.dataset.submitting === "true" ||
+                form.dataset.submitted === "true"
+            ) {
                 return;
             }
 
@@ -328,14 +339,16 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
 
-            // VALIDATE PHONE NUMBER
+            // PHONE VALIDATION
 
             const phone = form.querySelector('input[name="mobile"]');
 
-            if (!phone || !/^[6-9][0-9]{9}$/.test(phone.value)) {
+            if (!phone || !/^[6-9][0-9]{9}$/.test(phone.value.trim())) {
 
                 if (status) {
-                    status.textContent = "Please enter a valid 10-digit mobile number.";
+                    status.textContent =
+                        "Please enter a valid 10-digit mobile number.";
+
                     status.className = "form-status error";
                 }
 
@@ -344,16 +357,18 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
 
-            // MULTI-PROJECT VALIDATION
+            // PROJECT VALIDATION
 
             const selectedProjects = Array.from(
                 form.querySelectorAll('input[name="project"]:checked')
-            ).map(input => input.value);
+            ).map(input => input.value.trim());
 
             if (selectedProjects.length === 0) {
 
                 if (status) {
-                    status.textContent = "Please select at least one project.";
+                    status.textContent =
+                        "Please select at least one project.";
+
                     status.className = "form-status error";
                 }
 
@@ -361,7 +376,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
 
-            // VALIDATE ROBOT CHECKBOX
+            // ROBOT CHECKBOX VALIDATION
 
             const robotCheck = form.querySelector(
                 'input[name="robot_confirmation"]'
@@ -370,7 +385,9 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!robotCheck || !robotCheck.checked) {
 
                 if (status) {
-                    status.textContent = "Please tick the I'm not a robot box.";
+                    status.textContent =
+                        "Please tick the I'm not a robot box.";
+
                     status.className = "form-status error";
                 }
 
@@ -378,7 +395,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
 
-            // GET CUSTOMER DETAILS
+            // CUSTOMER DETAILS
 
             const name = form.querySelector(
                 'input[name="name"]'
@@ -388,28 +405,37 @@ document.addEventListener("DOMContentLoaded", () => {
                 'input[name="email"]'
             )?.value.trim();
 
+            if (!name || !email) {
+
+                if (status) {
+                    status.textContent =
+                        "Please enter your name and email address.";
+
+                    status.className = "form-status error";
+                }
+
+                return;
+            }
+
+
+            // ENQUIRY SOURCE
+
             const sourceInput = form.querySelector(
                 'input[name="enquiry_source"]'
             );
 
-            const source = sourceInput
-                ? sourceInput.value
-                : "Main Panchshil Website";
-
-
-            // USE THE NEW COMMON ENQUIRY MESSAGE
-
-            const message = ENQUIRY_MESSAGE;
+            const source = sourceInput?.value.trim()
+                || "Main Panchshil Website";
 
 
             // PREPARE BACKEND DATA
 
             const enquiryData = {
                 name: name,
-                phone: phone.value,
+                phone: phone.value.trim(),
                 email: email,
                 projects: selectedProjects,
-                message: message,
+                message: ENQUIRY_MESSAGE,
                 enquirySource: source
             };
 
@@ -424,38 +450,77 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             if (status) {
-                status.textContent = "Please wait, submitting your enquiry...";
+                status.textContent =
+                    "Please wait. Your enquiry is being submitted...";
+
                 status.className = "form-status";
             }
 
 
+            // REQUEST TIMEOUT
+
+            const controller = new AbortController();
+
+            const timeoutId = setTimeout(() => {
+                controller.abort();
+            }, REQUEST_TIMEOUT);
+
+
             try {
 
-                // SEND DATA TO PANCHSHIL BACKEND
+                // SEND REQUEST TO PANCHSHIL BACKEND
 
-                const response = await fetch(
-                    "https://panchshil-website-h1fn.onrender.com/api/enquiries",
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Accept": "application/json"
-                        },
-                        body: JSON.stringify(enquiryData)
-                    }
-                );
+                const response = await fetch(API_URL, {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json"
+                    },
+
+                    body: JSON.stringify(enquiryData),
+
+                    signal: controller.signal
+
+                });
 
 
-                const result = await response.json();
+                // READ RESPONSE SAFELY
+
+                const responseText = await response.text();
+
+                let result;
+
+                try {
+
+                    result = responseText
+                        ? JSON.parse(responseText)
+                        : {};
+
+                } catch (parseError) {
+
+                    throw new Error(
+                        "The server returned an invalid response. Please try again."
+                    );
+                }
 
 
                 // CHECK BACKEND RESPONSE
 
                 if (!response.ok || result.success !== true) {
+
                     throw new Error(
-                        result.message || "Unable to submit enquiry."
+                        result.message ||
+                        `Server error (${response.status}). Please try again.`
                     );
                 }
+
+
+                // MARK FORM AS SUBMITTED
+
+                form.dataset.submitting = "false";
+                form.dataset.submitted = "true";
 
 
                 // STOP FUTURE POPUP TIMER
@@ -467,11 +532,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
                 // SUCCESS MESSAGE
-                // NO COUPON CODE SHOWN
-                // NO ADMIN EMAIL SHOWN
-                // NO WHATSAPP REDIRECT
 
                 if (status) {
+
                     status.textContent =
                         "Your enquiry has been submitted successfully. Thank you!";
 
@@ -479,9 +542,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
 
-                // MARK ONLY THIS FORM AS SUBMITTED
+                // DISABLE SUCCESSFUL FORM
 
                 if (submitButton) {
+
+                    submitButton.disabled = true;
+
                     submitButton.textContent = "Enquiry Submitted";
                 }
 
@@ -493,26 +559,63 @@ document.addEventListener("DOMContentLoaded", () => {
                 }, 1800);
 
 
+                console.log(
+                    "Panchshil enquiry submitted successfully."
+                );
+
+
             } catch (error) {
 
-                console.error("Enquiry submission error:", error);
+                console.error(
+                    "Panchshil enquiry submission error:",
+                    error
+                );
+
+                let errorMessage;
+
+                if (error.name === "AbortError") {
+
+                    errorMessage =
+                        "The request timed out. Please check your connection. If you already received confirmation, do not submit again.";
+
+                } else if (error instanceof TypeError) {
+
+                    errorMessage =
+                        "Unable to connect to the server. Please check your internet connection and try again.";
+
+                } else {
+
+                    errorMessage =
+                        error.message ||
+                        "Submission failed. Please try again.";
+                }
+
+
+                // DISPLAY ERROR
 
                 if (status) {
-                    status.textContent =
-                        error.message || "Submission failed. Please try again.";
+
+                    status.textContent = errorMessage;
 
                     status.className = "form-status error";
                 }
+
 
                 // ALLOW RETRY AFTER FAILURE
 
                 form.dataset.submitting = "false";
 
                 if (submitButton) {
+
                     submitButton.disabled = false;
-                    submitButton.innerHTML = 'Submit Enquiry <span>↗</span>';
+
+                    submitButton.innerHTML = originalButtonHTML;
                 }
 
+
+            } finally {
+
+                clearTimeout(timeoutId);
             }
 
         });

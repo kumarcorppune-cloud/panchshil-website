@@ -5,6 +5,18 @@ const nodemailer = require("nodemailer");
 const Enquiry = require("../models/Enquiry");
 
 // =====================================
+// CONFIGURATION
+// =====================================
+
+const COOLDOWN_DAYS = 30;
+const COOLDOWN_MS = COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
+
+const ALLOWED_PROJECTS = [
+    "YOO Villas",
+    "57 Avenue"
+];
+
+// =====================================
 // GMAIL TRANSPORTER
 // =====================================
 
@@ -13,7 +25,10 @@ const transporter = nodemailer.createTransport({
     auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_APP_PASSWORD
-    }
+    },
+    connectionTimeout: 15000,
+    greetingTimeout: 15000,
+    socketTimeout: 20000
 });
 
 // =====================================
@@ -37,7 +52,9 @@ async function generateCouponCode() {
 
         const couponCode = `PWC${datePart}-${number}`;
 
-        const existing = await Enquiry.findOne({ couponCode });
+        const existing = await Enquiry.findOne({
+            couponCode
+        });
 
         if (!existing) {
             return couponCode;
@@ -49,8 +66,6 @@ async function generateCouponCode() {
 
 // =====================================
 // SUBMIT ENQUIRY
-// MONGODB + ADMIN GMAIL
-// NO WHATSAPP REDIRECT
 // =====================================
 
 router.post("/", async (req, res) => {
@@ -64,7 +79,7 @@ router.post("/", async (req, res) => {
             projects,
             message,
             enquirySource
-        } = req.body;
+        } = req.body || {};
 
         // =====================================
         // REQUIRED FIELD VALIDATION
@@ -85,11 +100,30 @@ router.post("/", async (req, res) => {
             });
         }
 
+        const customerName = name.trim();
+        const customerPhone = phone.replace(/\D/g, "");
+        const customerEmail = email.trim().toLowerCase();
+
+        // =====================================
+        // NAME VALIDATION
+        // =====================================
+
+        if (
+            customerName.length < 2 ||
+            customerName.length > 60
+        ) {
+
+            return res.status(400).json({
+                success: false,
+                message: "Please enter a valid name."
+            });
+        }
+
         // =====================================
         // PHONE VALIDATION
         // =====================================
 
-        if (!/^[6-9][0-9]{9}$/.test(phone)) {
+        if (!/^[6-9][0-9]{9}$/.test(customerPhone)) {
 
             return res.status(400).json({
                 success: false,
@@ -101,9 +135,7 @@ router.post("/", async (req, res) => {
         // EMAIL VALIDATION
         // =====================================
 
-        const customerEmail = email.trim().toLowerCase();
-
-        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
         if (!emailPattern.test(customerEmail)) {
 
@@ -121,27 +153,25 @@ router.post("/", async (req, res) => {
             ? [...new Set(projects)]
             : [projects];
 
-        // Accept old and new YOO Villas spelling
         const normalizedProjects = selectedProjects.map(project => {
 
-            if (project === "Yo Villas") {
+            if (
+                typeof project === "string" &&
+                project.trim().toLowerCase() === "yo villas"
+            ) {
                 return "YOO Villas";
             }
 
-            return project;
+            return typeof project === "string"
+                ? project.trim()
+                : project;
         });
-
-        const allowedProjects = [
-            "YOO Villas",
-            "57 Avenue"
-        ];
 
         if (
             normalizedProjects.length === 0 ||
-            normalizedProjects.some(
-                project =>
-                    typeof project !== "string" ||
-                    !allowedProjects.includes(project)
+            normalizedProjects.some(project =>
+                typeof project !== "string" ||
+                !ALLOWED_PROJECTS.includes(project)
             )
         ) {
 
@@ -152,13 +182,71 @@ router.post("/", async (req, res) => {
         }
 
         // =====================================
-        // GENERATE COUPON CODE
+        // CHECK GMAIL CONFIGURATION FIRST
+        // =====================================
+
+        if (
+            !process.env.EMAIL_USER ||
+            !process.env.EMAIL_APP_PASSWORD
+        ) {
+
+            console.error(
+                "Gmail configuration missing."
+            );
+
+            return res.status(503).json({
+                success: false,
+                message: "Email service is temporarily unavailable. Please try again later."
+            });
+        }
+
+        // =====================================
+        // CHECK ADMIN EMAIL
+        // =====================================
+
+        const adminEmail =
+            process.env.ADMIN_EMAIL ||
+            "kumarcorppune@gmail.com";
+
+        // =====================================
+        // 30 DAYS BACKEND COOLDOWN
+        // =====================================
+
+        const thirtyDaysAgo = new Date(
+            Date.now() - COOLDOWN_MS
+        );
+
+        const existingEnquiry = await Enquiry.findOne({
+            createdAt: {
+                $gte: thirtyDaysAgo
+            },
+            $or: [
+                { phone: customerPhone },
+                { email: customerEmail }
+            ]
+        }).lean();
+
+        if (existingEnquiry) {
+
+            const phoneAlreadyUsed =
+                existingEnquiry.phone === customerPhone;
+
+            return res.status(429).json({
+                success: false,
+                message: phoneAlreadyUsed
+                    ? "This mobile number has already been used. Please try again after 30 days."
+                    : "This email address has already been used. Please try again after 30 days."
+            });
+        }
+
+        // =====================================
+        // GENERATE COUPON
         // =====================================
 
         const couponCode = await generateCouponCode();
 
         // =====================================
-        // PREPARE CUSTOMER MESSAGE
+        // PREPARE ENQUIRY DETAILS
         // =====================================
 
         const customerMessage =
@@ -166,17 +254,76 @@ router.post("/", async (req, res) => {
                 ? message.trim()
                 : "The customer is interested in the selected project(s).";
 
-        const customerName = name.trim();
-
-        const customerPhone = phone;
-
         const source =
-            typeof enquirySource === "string" && enquirySource.trim()
+            typeof enquirySource === "string" &&
+            enquirySource.trim()
                 ? enquirySource.trim()
                 : "Main Panchshil Website";
 
         // =====================================
+        // PREPARE ADMIN EMAIL
+        // =====================================
+
+        const emailBody =
+
+            `Enquiry Coupon Code: ${couponCode}\n\n` +
+
+            `Name: ${customerName}\n\n` +
+
+            `Mobile Number: ${customerPhone}\n\n` +
+
+            `Email Address: ${customerEmail}\n\n` +
+
+            `Project Name: ${normalizedProjects.join(", ")}\n\n` +
+
+            `Enquiry Source: ${source}\n\n` +
+
+            `Customer Message:\n\n${customerMessage}\n\n` +
+
+            `Please contact the customer`;
+
+        // =====================================
+        // SEND ADMIN EMAIL BEFORE DATABASE SAVE
+        // =====================================
+
+        try {
+
+            await transporter.sendMail({
+
+                from: `"Panchshil Website" <${process.env.EMAIL_USER}>`,
+
+                to: adminEmail,
+
+                subject: "NEW CUSTOMER ENQUIRY",
+
+                text: emailBody,
+
+                replyTo: customerEmail
+
+            });
+
+            console.log(
+                "Admin email sent successfully:",
+                couponCode
+            );
+
+        } catch (emailError) {
+
+            console.error(
+                "GMAIL SEND ERROR:",
+                emailError.code || "UNKNOWN",
+                emailError.message
+            );
+
+            return res.status(502).json({
+                success: false,
+                message: "Email notification could not be sent. Please try again later."
+            });
+        }
+
+        // =====================================
         // SAVE ENQUIRY IN MONGODB
+        // ONLY AFTER EMAIL SUCCESS
         // =====================================
 
         const newEnquiry = new Enquiry({
@@ -199,49 +346,13 @@ router.post("/", async (req, res) => {
 
         await newEnquiry.save();
 
-        // =====================================
-        // PREPARE PRIVATE ADMIN EMAIL
-        // =====================================
-
-        const emailBody =
-
-            `Enquiry Coupon Code: ${couponCode}\n\n` +
-
-            `Name: ${customerName}\n\n` +
-
-            `Mobile Number: ${customerPhone}\n\n` +
-
-            `Email Address: ${customerEmail}\n\n` +
-
-            `Project Name: ${normalizedProjects.join(", ")}\n\n` +
-
-            `Enquiry Source: ${source}\n\n` +
-
-            `Customer Message:\n\n${customerMessage}\n\n` +
-
-            `Please contact the customer`;
-
-        // =====================================
-        // SEND EMAIL ONLY TO ADMIN
-        // =====================================
-
-        await transporter.sendMail({
-
-            from: `"Panchshil Website" <${process.env.EMAIL_USER}>`,
-
-            to: process.env.ADMIN_EMAIL || "kumarcorppune@gmail.com",
-
-            subject: "NEW CUSTOMER ENQUIRY",
-
-            text: emailBody,
-
-            replyTo: customerEmail
-
-        });
+        console.log(
+            "Enquiry saved successfully:",
+            couponCode
+        );
 
         // =====================================
         // SUCCESS RESPONSE
-        // DO NOT EXPOSE COUPON OR ADMIN EMAIL
         // =====================================
 
         return res.status(201).json({
@@ -254,13 +365,17 @@ router.post("/", async (req, res) => {
 
     } catch (error) {
 
-        console.error("Enquiry Error:", error);
+        console.error(
+            "ENQUIRY BACKEND ERROR:",
+            error.code || "UNKNOWN",
+            error.message
+        );
 
         return res.status(500).json({
 
             success: false,
 
-            message: "Something went wrong. Please try again."
+            message: "Something went wrong while processing your enquiry. Please try again."
 
         });
 
