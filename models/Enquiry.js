@@ -32,7 +32,7 @@ const enquirySchema = new mongoose.Schema(
         projects: {
             type: [{
                 type: String,
-                enum: ["57 Avenue", "Yo Villas"]
+                enum: ["57 Avenue", "YOO Villas"]
             }],
             required: true,
             validate: {

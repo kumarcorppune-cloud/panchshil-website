@@ -1,11 +1,13 @@
 
 const express = require("express");
 const router = express.Router();
-const mongoose = require("mongoose");
 const nodemailer = require("nodemailer");
 const Enquiry = require("../models/Enquiry");
 
-// Gmail transporter
+// =====================================
+// GMAIL TRANSPORTER
+// =====================================
+
 const transporter = nodemailer.createTransport({
     service: "gmail",
     auth: {
@@ -14,8 +16,12 @@ const transporter = nodemailer.createTransport({
     }
 });
 
-// Generate unique enquiry coupon code
+// =====================================
+// GENERATE UNIQUE ENQUIRY COUPON
+// =====================================
+
 async function generateCouponCode() {
+
     const now = new Date();
 
     const datePart =
@@ -24,6 +30,7 @@ async function generateCouponCode() {
         String(now.getDate()).padStart(2, "0");
 
     for (let attempt = 0; attempt < 100; attempt++) {
+
         const number = String(
             Math.floor(1000 + Math.random() * 9000)
         );
@@ -40,8 +47,16 @@ async function generateCouponCode() {
     throw new Error("Unable to generate unique coupon code.");
 }
 
+// =====================================
+// SUBMIT ENQUIRY
+// MONGODB + ADMIN GMAIL
+// NO WHATSAPP REDIRECT
+// =====================================
+
 router.post("/", async (req, res) => {
+
     try {
+
         const {
             name,
             phone,
@@ -51,98 +66,206 @@ router.post("/", async (req, res) => {
             enquirySource
         } = req.body;
 
-        // Required field validation
+        // =====================================
+        // REQUIRED FIELD VALIDATION
+        // =====================================
+
         if (
-            !name?.trim() ||
-            !phone ||
-            !email?.trim() ||
+            typeof name !== "string" ||
+            !name.trim() ||
+            typeof phone !== "string" ||
+            typeof email !== "string" ||
+            !email.trim() ||
             !projects
         ) {
+
             return res.status(400).json({
                 success: false,
                 message: "Please fill all required fields."
             });
         }
 
-        // Phone validation
+        // =====================================
+        // PHONE VALIDATION
+        // =====================================
+
         if (!/^[6-9][0-9]{9}$/.test(phone)) {
+
             return res.status(400).json({
                 success: false,
                 message: "Please enter a valid 10-digit mobile number."
             });
         }
 
-        // Project validation
+        // =====================================
+        // EMAIL VALIDATION
+        // =====================================
+
+        const customerEmail = email.trim().toLowerCase();
+
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailPattern.test(customerEmail)) {
+
+            return res.status(400).json({
+                success: false,
+                message: "Please enter a valid email address."
+            });
+        }
+
+        // =====================================
+        // PROJECT VALIDATION
+        // =====================================
+
         const selectedProjects = Array.isArray(projects)
             ? [...new Set(projects)]
             : [projects];
 
-        const allowedProjects = ["57 Avenue", "Yo Villas"];
+        // Accept old and new YOO Villas spelling
+        const normalizedProjects = selectedProjects.map(project => {
+
+            if (project === "Yo Villas") {
+                return "YOO Villas";
+            }
+
+            return project;
+        });
+
+        const allowedProjects = [
+            "YOO Villas",
+            "57 Avenue"
+        ];
 
         if (
-            selectedProjects.length === 0 ||
-            selectedProjects.some(
-                project => !allowedProjects.includes(project)
+            normalizedProjects.length === 0 ||
+            normalizedProjects.some(
+                project =>
+                    typeof project !== "string" ||
+                    !allowedProjects.includes(project)
             )
         ) {
+
             return res.status(400).json({
                 success: false,
                 message: "Please select a valid project."
             });
         }
 
-        // Generate coupon code
+        // =====================================
+        // GENERATE COUPON CODE
+        // =====================================
+
         const couponCode = await generateCouponCode();
 
-        // Save enquiry in MongoDB
+        // =====================================
+        // PREPARE CUSTOMER MESSAGE
+        // =====================================
+
+        const customerMessage =
+            typeof message === "string" && message.trim()
+                ? message.trim()
+                : "The customer is interested in the selected project(s).";
+
+        const customerName = name.trim();
+
+        const customerPhone = phone;
+
+        const source =
+            typeof enquirySource === "string" && enquirySource.trim()
+                ? enquirySource.trim()
+                : "Main Panchshil Website";
+
+        // =====================================
+        // SAVE ENQUIRY IN MONGODB
+        // =====================================
+
         const newEnquiry = new Enquiry({
+
             couponCode,
-            name: name.trim(),
-            phone,
-            email: email.trim().toLowerCase(),
-            projects: selectedProjects,
-            message: message || "",
-            enquirySource: enquirySource || "Main Panchshil Website"
+
+            name: customerName,
+
+            phone: customerPhone,
+
+            email: customerEmail,
+
+            projects: normalizedProjects,
+
+            message: customerMessage,
+
+            enquirySource: source
+
         });
 
         await newEnquiry.save();
 
-        // Prepare private admin email
+        // =====================================
+        // PREPARE PRIVATE ADMIN EMAIL
+        // =====================================
+
         const emailBody =
+
             `Enquiry Coupon Code: ${couponCode}\n\n` +
-            `Name: ${name.trim()}\n\n` +
-            `Mobile Number: ${phone}\n\n` +
-            `Email Address: ${email.trim().toLowerCase()}\n\n` +
-            `Project Name: ${selectedProjects.join(", ")}\n\n` +
-            `Customer Message:\n\n` +
-            `Hello Panchshil Team,\n\n` +
-            `I am interested in both your residential projects, YOO Villas and 57 Avenue. Please share the project details.\n\n` +
-            `Thank you.\n\n` +
+
+            `Name: ${customerName}\n\n` +
+
+            `Mobile Number: ${customerPhone}\n\n` +
+
+            `Email Address: ${customerEmail}\n\n` +
+
+            `Project Name: ${normalizedProjects.join(", ")}\n\n` +
+
+            `Enquiry Source: ${source}\n\n` +
+
+            `Customer Message:\n\n${customerMessage}\n\n` +
+
             `Please contact the customer`;
 
-        // Send notification ONLY to admin
+        // =====================================
+        // SEND EMAIL ONLY TO ADMIN
+        // =====================================
+
         await transporter.sendMail({
+
             from: `"Panchshil Website" <${process.env.EMAIL_USER}>`,
-            to: process.env.ADMIN_EMAIL,
+
+            to: process.env.ADMIN_EMAIL || "kumarcorppune@gmail.com",
+
             subject: "NEW CUSTOMER ENQUIRY",
+
             text: emailBody,
-            replyTo: email.trim().toLowerCase()
+
+            replyTo: customerEmail
+
         });
 
-        // Do not expose coupon code or admin email to customer
+        // =====================================
+        // SUCCESS RESPONSE
+        // DO NOT EXPOSE COUPON OR ADMIN EMAIL
+        // =====================================
+
         return res.status(201).json({
+
             success: true,
+
             message: "Your enquiry has been submitted successfully."
+
         });
 
     } catch (error) {
+
         console.error("Enquiry Error:", error);
 
         return res.status(500).json({
+
             success: false,
+
             message: "Something went wrong. Please try again."
+
         });
+
     }
+
 });
 
 module.exports = router;

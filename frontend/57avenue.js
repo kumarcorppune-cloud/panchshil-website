@@ -6,6 +6,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // =====================================
 
     const WHATSAPP_NUMBER = "918830996497";
+    const API_URL = "https://panchshil-website-h1fn.onrender.com/api/enquiries";
+
     const POPUP_SUBMITTED_KEY = "avenue57EnquirySubmitted";
     const POPUP_INTERVAL = 30000;
 
@@ -158,11 +160,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (floorPlanCards.length > 0) {
 
             let currentFloorPlan = 0;
-            let autoSlideTimer = null;
             let pauseAutoSlideUntil = 0;
             let scrollUpdateTimer = null;
 
-            // CARD WIDTH + GAP
             function getFloorPlanStep() {
 
                 const cardWidth =
@@ -180,7 +180,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 return cardWidth + gap;
             }
 
-            // FIND CURRENT CARD
             function updateFloorPlanIndex() {
 
                 const step = getFloorPlanStep();
@@ -197,17 +196,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 );
             }
 
-            // MOVE CAROUSEL
             function moveFloorPlan(index, manual = true) {
 
                 currentFloorPlan =
                     (index + floorPlanCards.length) %
                     floorPlanCards.length;
 
-                const step = getFloorPlanStep();
-
                 floorPlansCarousel.scrollTo({
-                    left: currentFloorPlan * step,
+                    left: currentFloorPlan * getFloorPlanStep(),
                     behavior: "smooth"
                 });
 
@@ -216,23 +212,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
 
-            // NEXT BUTTON
             if (floorPlanNext) {
-
                 floorPlanNext.addEventListener("click", () => {
                     moveFloorPlan(currentFloorPlan + 1, true);
                 });
             }
 
-            // PREVIOUS BUTTON
             if (floorPlanPrev) {
-
                 floorPlanPrev.addEventListener("click", () => {
                     moveFloorPlan(currentFloorPlan - 1, true);
                 });
             }
 
-            // MANUAL SCROLL DETECTION
             floorPlansCarousel.addEventListener(
                 "scroll",
                 () => {
@@ -249,9 +240,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 { passive: true }
             );
 
-            // =====================================
             // MOUSE DRAG SUPPORT
-            // =====================================
 
             let isDragging = false;
             let dragStarted = false;
@@ -283,18 +272,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     if (!isDragging) return;
 
-                    const distance =
-                        event.clientX - dragStartX;
+                    const distance = event.clientX - dragStartX;
 
                     if (Math.abs(distance) > 5) {
                         dragStarted = true;
                     }
 
                     if (dragStarted) {
-
                         floorPlansCarousel.scrollLeft =
                             dragScrollLeft - distance;
-
                     }
                 }
             );
@@ -327,7 +313,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 stopFloorPlanDrag
             );
 
-            // PREVENT CLICK AFTER DRAG
             floorPlansCarousel.addEventListener(
                 "click",
                 event => {
@@ -338,16 +323,13 @@ document.addEventListener("DOMContentLoaded", () => {
                         event.stopPropagation();
 
                         dragStarted = false;
-
                     }
 
                 },
                 true
             );
 
-            // =====================================
             // PAUSE ON HOVER / FOCUS
-            // =====================================
 
             floorPlansCarousel.addEventListener(
                 "mouseenter",
@@ -370,11 +352,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             );
 
-            // =====================================
             // AUTOMATIC SLIDE EVERY 3 SECONDS
-            // =====================================
 
-            autoSlideTimer = setInterval(() => {
+            const autoSlideTimer = setInterval(() => {
 
                 if (document.hidden) return;
                 if (isDragging) return;
@@ -384,9 +364,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             }, 3000);
 
-            // =====================================
             // RESPONSIVE RESIZE
-            // =====================================
 
             window.addEventListener("resize", () => {
 
@@ -469,7 +447,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =====================================
-    // SAVE ENQUIRY
+    // SAVE SUCCESSFUL ENQUIRY
     // =====================================
 
     function saveEnquiryAttempt(data) {
@@ -484,19 +462,112 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =====================================
-    // CREATE WHATSAPP MESSAGE
+    // SEND ENQUIRY TO BACKEND
     // =====================================
 
-    function createWhatsAppMessage(data) {
+    async function submitEnquiry(data, enquirySource) {
 
-        return (
-            "Hello, I would like to register my interest in 57 Avenue.\n\n" +
-            "Project: " + data.properties.join(", ") + "\n" +
-            "Name: " + data.name + "\n" +
-            "Mobile: +91 " + data.mobile + "\n" +
-            "Email: " + data.email + "\n\n" +
-            "Please contact me with further details."
-        );
+        const payload = {
+            name: data.name,
+            phone: data.mobile,
+            email: data.email,
+            projects: data.properties,
+            message:
+                "Customer is interested in " +
+                data.properties.join(", ") +
+                " at Panchshil.",
+            enquirySource: enquirySource
+        };
+
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify(payload)
+        });
+
+        let result = {};
+
+        try {
+            result = await response.json();
+        } catch (error) {
+            result = {};
+        }
+
+        if (!response.ok || result.success !== true) {
+            throw new Error(
+                result.message ||
+                "Unable to submit your enquiry. Please try again."
+            );
+        }
+
+        return result;
+    }
+
+    // =====================================
+    // FORM SUBMISSION HELPER
+    // =====================================
+
+    async function handleFormSubmission({
+        data,
+        source,
+        messageElement,
+        submitButton,
+        successMessage
+    }) {
+
+        messageElement.textContent = "";
+        messageElement.style.color = "#B42318";
+
+        const validationError = validateEnquiry(data);
+
+        if (validationError) {
+            messageElement.textContent = validationError;
+            return false;
+        }
+
+        const originalButtonText = submitButton
+            ? submitButton.textContent
+            : "";
+
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = "SUBMITTING...";
+        }
+
+        try {
+
+            await submitEnquiry(data, source);
+
+            saveEnquiryAttempt(data);
+
+            messageElement.style.color = "#247044";
+            messageElement.textContent = successMessage;
+
+            if (submitButton) {
+                submitButton.textContent = "SUBMITTED";
+            }
+
+            return true;
+
+        } catch (error) {
+
+            console.error("Enquiry submission failed:", error);
+
+            messageElement.style.color = "#B42318";
+            messageElement.textContent =
+                error.message ||
+                "Something went wrong. Please try again.";
+
+            if (submitButton) {
+                submitButton.disabled = false;
+                submitButton.textContent = originalButtonText;
+            }
+
+            return false;
+        }
     }
 
     // =====================================
@@ -508,9 +579,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (interestForm && formMessage) {
 
-        interestForm.addEventListener("submit", event => {
+        interestForm.addEventListener("submit", async event => {
 
             event.preventDefault();
+
+            const submitButton =
+                interestForm.querySelector('button[type="submit"]');
 
             const data = {
                 name: document.getElementById("fullName").value.trim(),
@@ -525,31 +599,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 ).map(input => input.value)
             };
 
-            formMessage.textContent = "";
-            formMessage.style.color = "#B42318";
-
-            const error = validateEnquiry(data);
-
-            if (error) {
-                formMessage.textContent = error;
-                return;
-            }
-
-            const opened = openWhatsApp(
-                createWhatsAppMessage(data)
-            );
-
-            if (!opened) {
-                formMessage.textContent =
-                    "Unable to open WhatsApp. Please try again.";
-                return;
-            }
-
-            saveEnquiryAttempt(data);
-
-            formMessage.style.color = "#247044";
-            formMessage.textContent =
-                "WhatsApp has been opened. Please review your message and press Send.";
+            await handleFormSubmission({
+                data,
+                source: "Bottom Enquiry Form",
+                messageElement: formMessage,
+                submitButton,
+                successMessage:
+                    "Thank you! Your enquiry has been submitted successfully. Our team will contact you shortly."
+            });
 
         });
     }
@@ -633,11 +690,15 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
 
-        popupForm.addEventListener("submit", event => {
+        popupForm.addEventListener("submit", async event => {
 
             event.preventDefault();
 
-            const popupMessage = document.getElementById("popupMessage");
+            const popupMessage =
+                document.getElementById("popupMessage");
+
+            const submitButton =
+                popupForm.querySelector('button[type="submit"]');
 
             const data = {
                 name: document.getElementById("popupName").value.trim(),
@@ -652,33 +713,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 ).map(input => input.value)
             };
 
-            popupMessage.textContent = "";
-            popupMessage.style.color = "#B42318";
+            const success = await handleFormSubmission({
+                data,
+                source: "Popup Enquiry",
+                messageElement: popupMessage,
+                submitButton,
+                successMessage:
+                    "Thank you! Your enquiry has been submitted successfully."
+            });
 
-            const error = validateEnquiry(data);
-
-            if (error) {
-                popupMessage.textContent = error;
-                return;
-            }
-
-            const opened = openWhatsApp(
-                createWhatsAppMessage(data)
-            );
-
-            if (!opened) {
-                popupMessage.textContent =
-                    "Unable to open WhatsApp. Please try again.";
-                return;
-            }
-
-            saveEnquiryAttempt(data);
+            if (!success) return;
 
             clearTimeout(popupTimer);
-
-            popupMessage.style.color = "#247044";
-            popupMessage.textContent =
-                "WhatsApp opened. Please review your message and press Send.";
 
             setTimeout(() => {
 
@@ -703,9 +749,7 @@ document.addEventListener("DOMContentLoaded", () => {
             { selector: ".section-heading", direction: "up" },
             { selector: ".overview-image", direction: "left" },
             { selector: ".overview-info", direction: "right" },
-
             { selector: ".floor-plan-item", direction: "right" },
-
             { selector: ".gallery-item:nth-child(odd)", direction: "left" },
             { selector: ".gallery-item:nth-child(even)", direction: "right" },
             { selector: ".residency-image", direction: "left" },

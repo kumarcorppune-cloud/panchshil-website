@@ -1,3 +1,4 @@
+
 document.addEventListener("DOMContentLoaded", () => {
 
     // =====================================
@@ -5,6 +6,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // =====================================
 
     const WHATSAPP_NUMBER = "918830996497";
+
+    const API_URL =
+        "https://panchshil-website-h1fn.onrender.com/api/enquiries";
+
     const POPUP_SUBMITTED_KEY = "yooVillasEnquirySubmitted";
     const POPUP_INTERVAL = 30000;
 
@@ -204,7 +209,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =====================================
-    // SAVE ENQUIRY
+    // SAVE SUCCESSFUL ENQUIRY ATTEMPT
     // =====================================
 
     function saveEnquiryAttempt(data) {
@@ -219,19 +224,66 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =====================================
-    // CREATE WHATSAPP MESSAGE
+    // SEND ENQUIRY TO BACKEND
     // =====================================
 
-    function createWhatsAppMessage(data) {
+    async function submitEnquiry(data, enquirySource) {
 
-        return (
-            "Hello, I would like to register my interest.\n\n" +
-            "Project: " + data.properties.join(", ") + "\n" +
-            "Name: " + data.name + "\n" +
-            "Mobile: +91 " + data.mobile + "\n" +
-            "Email: " + data.email + "\n\n" +
-            "Please contact me with further details."
-        );
+        const response = await fetch(API_URL, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                name: data.name,
+                phone: data.mobile,
+                email: data.email,
+                projects: data.properties,
+                message: "Customer enquiry for " +
+                    data.properties.join(", "),
+                enquirySource: enquirySource
+
+            })
+
+        });
+
+        let result = {};
+
+        try {
+            result = await response.json();
+        } catch (error) {
+            result = {};
+        }
+
+        if (!response.ok || result.success !== true) {
+            throw new Error(
+                result.message ||
+                "Unable to submit your enquiry. Please try again."
+            );
+        }
+
+        return result;
+    }
+
+    // =====================================
+    // CLOSE POPUP AFTER SUCCESS
+    // =====================================
+
+    function closePopupAfterSuccess() {
+
+        if (!enquiryPopup) return;
+
+        clearTimeout(popupTimer);
+
+        enquiryPopup.classList.remove("active");
+        enquiryPopup.setAttribute("aria-hidden", "true");
+
+        document.body.style.overflow = "";
     }
 
     // =====================================
@@ -243,14 +295,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (interestForm && formMessage) {
 
-        interestForm.addEventListener("submit", event => {
+        interestForm.addEventListener("submit", async event => {
 
             event.preventDefault();
 
+            const submitButton =
+                interestForm.querySelector('button[type="submit"]');
+
             const data = {
+
                 name: document.getElementById("fullName").value.trim(),
-                mobile: mobileInput ? mobileInput.value.trim() : "",
+
+                mobile: mobileInput
+                    ? mobileInput.value.trim()
+                    : "",
+
                 email: document.getElementById("email").value.trim(),
+
                 robot: document.getElementById("robotCheck").checked,
 
                 properties: Array.from(
@@ -258,6 +319,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         'input[name="property"]:checked'
                     )
                 ).map(input => input.value)
+
             };
 
             formMessage.textContent = "";
@@ -270,21 +332,46 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const opened = openWhatsApp(
-                createWhatsAppMessage(data)
-            );
-
-            if (!opened) {
-                formMessage.textContent =
-                    "Unable to open WhatsApp. Please try again.";
-                return;
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = "SUBMITTING...";
             }
 
-            saveEnquiryAttempt(data);
+            try {
 
-            formMessage.style.color = "#247044";
-            formMessage.textContent =
-                "WhatsApp has been opened. Please review your message and press Send.";
+                await submitEnquiry(data, "YOO Villas - Bottom Enquiry Form");
+
+                saveEnquiryAttempt(data);
+
+                clearTimeout(popupTimer);
+
+                closePopupAfterSuccess();
+
+                formMessage.style.color = "#247044";
+
+                formMessage.textContent =
+                    "Thank you! Your enquiry has been submitted successfully. Our team will contact you soon.";
+
+                interestForm.reset();
+
+            } catch (error) {
+
+                console.error("Main enquiry error:", error);
+
+                formMessage.style.color = "#B42318";
+
+                formMessage.textContent =
+                    error.message ||
+                    "Unable to submit your enquiry. Please try again.";
+
+            } finally {
+
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.textContent = "SUBMIT";
+                }
+
+            }
 
         });
     }
@@ -353,9 +440,11 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         enquiryPopup.addEventListener("click", event => {
+
             if (event.target === enquiryPopup) {
                 closePopup();
             }
+
         });
 
         document.addEventListener("keydown", event => {
@@ -366,18 +455,33 @@ document.addEventListener("DOMContentLoaded", () => {
             ) {
                 closePopup();
             }
+
         });
 
-        popupForm.addEventListener("submit", event => {
+        // =====================================
+        // POPUP FORM SUBMISSION
+        // =====================================
+
+        popupForm.addEventListener("submit", async event => {
 
             event.preventDefault();
 
-            const popupMessage = document.getElementById("popupMessage");
+            const popupMessage =
+                document.getElementById("popupMessage");
+
+            const submitButton =
+                popupForm.querySelector('button[type="submit"]');
 
             const data = {
+
                 name: document.getElementById("popupName").value.trim(),
-                mobile: popupMobile ? popupMobile.value.trim() : "",
+
+                mobile: popupMobile
+                    ? popupMobile.value.trim()
+                    : "",
+
                 email: document.getElementById("popupEmail").value.trim(),
+
                 robot: document.getElementById("popupRobot").checked,
 
                 properties: Array.from(
@@ -385,6 +489,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         'input[name="popupProperty"]:checked'
                     )
                 ).map(input => input.value)
+
             };
 
             popupMessage.textContent = "";
@@ -397,31 +502,48 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            const opened = openWhatsApp(
-                createWhatsAppMessage(data)
-            );
-
-            if (!opened) {
-                popupMessage.textContent =
-                    "Unable to open WhatsApp. Please try again.";
-                return;
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = "SUBMITTING...";
             }
 
-            saveEnquiryAttempt(data);
+            try {
 
-            clearTimeout(popupTimer);
+                await submitEnquiry(data, "YOO Villas - Popup Enquiry");
 
-            popupMessage.style.color = "#247044";
-            popupMessage.textContent =
-                "WhatsApp opened. Please review your message and press Send.";
+                saveEnquiryAttempt(data);
 
-            setTimeout(() => {
+                clearTimeout(popupTimer);
 
-                enquiryPopup.classList.remove("active");
-                enquiryPopup.setAttribute("aria-hidden", "true");
-                document.body.style.overflow = "";
+                popupMessage.style.color = "#247044";
 
-            }, 1200);
+                popupMessage.textContent =
+                    "Thank you! Your enquiry has been submitted successfully. Our team will contact you soon.";
+
+                popupForm.reset();
+
+                setTimeout(() => {
+                    closePopupAfterSuccess();
+                }, 1500);
+
+            } catch (error) {
+
+                console.error("Popup enquiry error:", error);
+
+                popupMessage.style.color = "#B42318";
+
+                popupMessage.textContent =
+                    error.message ||
+                    "Unable to submit your enquiry. Please try again.";
+
+            } finally {
+
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.textContent = "SUBMIT ENQUIRY";
+                }
+
+            }
 
         });
     }
@@ -467,6 +589,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 element.classList.add("reveal-" + group.direction);
 
             });
+
         });
 
         if ("IntersectionObserver" in window) {
