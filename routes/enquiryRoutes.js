@@ -15,6 +15,13 @@ const ALLOWED_PROJECTS = [
     "57 Avenue"
 ];
 
+const CUSTOMER_SUCCESS_MESSAGE =
+    "Thank you! Your enquiry has been submitted successfully.";
+
+const CUSTOMER_ERROR_MESSAGE =
+    "We couldn't submit your enquiry right now. Please try again later.";
+
+
 // =====================================
 // RESEND EMAIL CONFIGURATION
 // =====================================
@@ -46,17 +53,11 @@ async function sendAdminEmail({
             },
 
             body: JSON.stringify({
-
                 from: `Panchshil Website <${fromEmail}>`,
-
                 to: [adminEmail],
-
                 subject: "NEW CUSTOMER ENQUIRY",
-
                 text: emailBody,
-
                 reply_to: customerEmail
-
             }),
 
             signal: AbortSignal.timeout(15000)
@@ -82,18 +83,35 @@ async function sendAdminEmail({
     return result;
 }
 
+
 // =====================================
 // GENERATE UNIQUE ENQUIRY COUPON
+// FORMAT: PWCYYMMDD-0000
+// INDIA DATE
 // =====================================
 
 async function generateCouponCode() {
 
-    const now = new Date();
+    const dateParts = new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
+        year: "2-digit",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(new Date());
+
+    const dateValues = {};
+
+    for (const part of dateParts) {
+
+        if (part.type !== "literal") {
+            dateValues[part.type] = part.value;
+        }
+    }
 
     const datePart =
-        String(now.getFullYear()).slice(-2) +
-        String(now.getMonth() + 1).padStart(2, "0") +
-        String(now.getDate()).padStart(2, "0");
+        dateValues.year +
+        dateValues.month +
+        dateValues.day;
 
     for (let attempt = 0; attempt < 100; attempt++) {
 
@@ -115,11 +133,44 @@ async function generateCouponCode() {
     throw new Error("Unable to generate unique coupon code.");
 }
 
+
+// =====================================
+// NORMALIZE AND VALIDATE PROJECTS
+// =====================================
+
+function normalizeProjects(projects) {
+
+    const selectedProjects = Array.isArray(projects)
+        ? projects
+        : [projects];
+
+    const normalizedProjects = selectedProjects.map(project => {
+
+        if (typeof project !== "string") {
+            return null;
+        }
+
+        const cleanProject = project.trim();
+
+        if (cleanProject.toLowerCase() === "yo villas") {
+            return "YOO Villas";
+        }
+
+        return cleanProject;
+    });
+
+    // Remove duplicates AFTER normalization.
+    return [...new Set(normalizedProjects)];
+}
+
+
 // =====================================
 // SUBMIT ENQUIRY
 // =====================================
 
 router.post("/", async (req, res) => {
+
+    let savedEnquiry = null;
 
     try {
 
@@ -132,28 +183,32 @@ router.post("/", async (req, res) => {
             enquirySource
         } = req.body || {};
 
+
         // =====================================
         // REQUIRED FIELD VALIDATION
         // =====================================
 
         if (
             typeof name !== "string" ||
-            !name.trim() ||
             typeof phone !== "string" ||
             typeof email !== "string" ||
-            !email.trim() ||
-            !projects
+            !Array.isArray(projects) ||
+            projects.length === 0
         ) {
 
             return res.status(400).json({
                 success: false,
-                message: "Please fill all required fields."
+                message: CUSTOMER_ERROR_MESSAGE
             });
         }
 
+
         const customerName = name.trim();
+
         const customerPhone = phone.replace(/\D/g, "");
+
         const customerEmail = email.trim().toLowerCase();
+
 
         // =====================================
         // NAME VALIDATION
@@ -161,14 +216,16 @@ router.post("/", async (req, res) => {
 
         if (
             customerName.length < 2 ||
-            customerName.length > 60
+            customerName.length > 60 ||
+            !/^[\p{L}][\p{L}\s.'-]{1,59}$/u.test(customerName)
         ) {
 
             return res.status(400).json({
                 success: false,
-                message: "Please enter a valid name."
+                message: CUSTOMER_ERROR_MESSAGE
             });
         }
+
 
         // =====================================
         // PHONE VALIDATION
@@ -178,9 +235,10 @@ router.post("/", async (req, res) => {
 
             return res.status(400).json({
                 success: false,
-                message: "Please enter a valid 10-digit mobile number."
+                message: CUSTOMER_ERROR_MESSAGE
             });
         }
+
 
         // =====================================
         // EMAIL VALIDATION
@@ -192,45 +250,30 @@ router.post("/", async (req, res) => {
 
             return res.status(400).json({
                 success: false,
-                message: "Please enter a valid email address."
+                message: CUSTOMER_ERROR_MESSAGE
             });
         }
+
 
         // =====================================
         // PROJECT VALIDATION
         // =====================================
 
-        const selectedProjects = Array.isArray(projects)
-            ? [...new Set(projects)]
-            : [projects];
-
-        const normalizedProjects = selectedProjects.map(project => {
-
-            if (
-                typeof project === "string" &&
-                project.trim().toLowerCase() === "yo villas"
-            ) {
-                return "YOO Villas";
-            }
-
-            return typeof project === "string"
-                ? project.trim()
-                : project;
-        });
+        const normalizedProjects = normalizeProjects(projects);
 
         if (
             normalizedProjects.length === 0 ||
             normalizedProjects.some(project =>
-                typeof project !== "string" ||
                 !ALLOWED_PROJECTS.includes(project)
             )
         ) {
 
             return res.status(400).json({
                 success: false,
-                message: "Please select a valid project."
+                message: CUSTOMER_ERROR_MESSAGE
             });
         }
+
 
         // =====================================
         // CHECK RESEND CONFIGURATION
@@ -242,9 +285,10 @@ router.post("/", async (req, res) => {
 
             return res.status(503).json({
                 success: false,
-                message: "Email service is temporarily unavailable. Please try again later."
+                message: CUSTOMER_ERROR_MESSAGE
             });
         }
+
 
         // =====================================
         // CHECK ADMIN EMAIL
@@ -253,6 +297,7 @@ router.post("/", async (req, res) => {
         const adminEmail =
             process.env.ADMIN_EMAIL ||
             "kumarcorppune@gmail.com";
+
 
         // =====================================
         // 30 DAYS BACKEND COOLDOWN
@@ -263,14 +308,18 @@ router.post("/", async (req, res) => {
         );
 
         const existingEnquiry = await Enquiry.findOne({
+
             createdAt: {
                 $gte: thirtyDaysAgo
             },
+
             $or: [
                 { phone: customerPhone },
                 { email: customerEmail }
             ]
+
         }).lean();
+
 
         if (existingEnquiry) {
 
@@ -279,11 +328,10 @@ router.post("/", async (req, res) => {
 
             return res.status(429).json({
                 success: false,
-                message: phoneAlreadyUsed
-                    ? "This mobile number has already been used. Please try again after 30 days."
-                    : "This email address has already been used. Please try again after 30 days."
+                message: CUSTOMER_ERROR_MESSAGE
             });
         }
+
 
         // =====================================
         // GENERATE COUPON
@@ -291,79 +339,51 @@ router.post("/", async (req, res) => {
 
         const couponCode = await generateCouponCode();
 
+
         // =====================================
-        // PREPARE ENQUIRY DETAILS
+        // PREPARE DATABASE DETAILS
         // =====================================
 
         const customerMessage =
             typeof message === "string" && message.trim()
-                ? message.trim()
+                ? message.trim().slice(0, 1000)
                 : "The customer is interested in the selected project(s).";
 
         const source =
             typeof enquirySource === "string" &&
             enquirySource.trim()
-                ? enquirySource.trim()
+                ? enquirySource.trim().slice(0, 100)
                 : "Main Panchshil Website";
+
+
+        // =====================================
+        // PROJECT DETAIL FOR ADMIN EMAIL
+        // =====================================
+
+        const projectDetail =
+            normalizedProjects.length === 2
+                ? "Both"
+                : normalizedProjects[0];
+
 
         // =====================================
         // PREPARE ADMIN EMAIL
+        // EXACT FIVE FIELDS
         // =====================================
 
         const emailBody =
-
-            `Enquiry Coupon Code: ${couponCode}\n\n` +
-
             `Name: ${customerName}\n\n` +
-
-            `Mobile Number: ${customerPhone}\n\n` +
-
+            `Inquiry Coupon Code: ${couponCode}\n\n` +
             `Email Address: ${customerEmail}\n\n` +
+            `Mobile Number: ${customerPhone}\n\n` +
+            `Project Detail: ${projectDetail}`;
 
-            `Project Name: ${normalizedProjects.join(", ")}\n\n` +
-
-            `Enquiry Source: ${source}\n\n` +
-
-            `Customer Message:\n\n${customerMessage}\n\n` +
-
-            `Please contact the customer`;
 
         // =====================================
-        // SEND ADMIN EMAIL USING RESEND API
+        // SAVE ENQUIRY IN MONGODB FIRST
         // =====================================
 
-        try {
-
-            const emailResult = await sendAdminEmail({
-                adminEmail,
-                customerEmail,
-                emailBody
-            });
-
-            console.log(
-                "Resend email sent successfully:",
-                emailResult.id
-            );
-
-        } catch (emailError) {
-
-            console.error(
-                "RESEND SEND ERROR:",
-                emailError.message
-            );
-
-            return res.status(502).json({
-                success: false,
-                message: "Email notification could not be sent. Please try again later."
-            });
-        }
-
-        // =====================================
-        // SAVE ENQUIRY IN MONGODB
-        // ONLY AFTER EMAIL SUCCESS
-        // =====================================
-
-        const newEnquiry = new Enquiry({
+        savedEnquiry = new Enquiry({
 
             couponCode,
 
@@ -378,27 +398,89 @@ router.post("/", async (req, res) => {
             message: customerMessage,
 
             enquirySource: source
-
         });
 
-        await newEnquiry.save();
+        await savedEnquiry.save();
 
         console.log(
-            "Enquiry saved successfully:",
-            couponCode
+            "Enquiry saved in MongoDB:",
+            savedEnquiry._id
         );
 
+
         // =====================================
-        // SUCCESS RESPONSE
+        // SEND ADMIN EMAIL USING RESEND
+        // =====================================
+
+        try {
+
+            const emailResult = await sendAdminEmail({
+
+                adminEmail,
+
+                customerEmail,
+
+                emailBody
+            });
+
+            console.log(
+                "Admin email sent successfully:",
+                emailResult.id
+            );
+
+        } catch (emailError) {
+
+            console.error(
+                "ADMIN EMAIL FAILED:",
+                emailError.message
+            );
+
+
+            // =====================================
+            // ROLLBACK DATABASE ENTRY
+            // IF EMAIL SENDING FAILS
+            // =====================================
+
+            try {
+
+                await Enquiry.deleteOne({
+                    _id: savedEnquiry._id
+                });
+
+                console.log(
+                    "Failed enquiry entry removed from MongoDB."
+                );
+
+                savedEnquiry = null;
+
+            } catch (deleteError) {
+
+                console.error(
+                    "MONGODB ROLLBACK FAILED:",
+                    deleteError.message
+                );
+            }
+
+            return res.status(502).json({
+                success: false,
+                message: CUSTOMER_ERROR_MESSAGE
+            });
+        }
+
+
+        // =====================================
+        // CUSTOMER SUCCESS RESPONSE
+        // DO NOT SEND COUPON OR ADMIN DETAILS
         // =====================================
 
         return res.status(201).json({
 
             success: true,
 
-            message: "Your enquiry has been submitted successfully."
+            message: CUSTOMER_SUCCESS_MESSAGE
 
         });
+
 
     } catch (error) {
 
@@ -408,16 +490,44 @@ router.post("/", async (req, res) => {
             error.message
         );
 
+
+        // =====================================
+        // CLEANUP IF DATABASE ENTRY WAS CREATED
+        // BUT REQUEST FAILED BEFORE COMPLETION
+        // =====================================
+
+        if (savedEnquiry && savedEnquiry._id) {
+
+            try {
+
+                await Enquiry.deleteOne({
+                    _id: savedEnquiry._id
+                });
+
+                console.log(
+                    "Incomplete enquiry entry removed."
+                );
+
+            } catch (deleteError) {
+
+                console.error(
+                    "DATABASE CLEANUP FAILED:",
+                    deleteError.message
+                );
+            }
+        }
+
+
         return res.status(500).json({
 
             success: false,
 
-            message: "Something went wrong while processing your enquiry. Please try again."
+            message: CUSTOMER_ERROR_MESSAGE
 
         });
-
     }
 
 });
+
 
 module.exports = router;

@@ -20,6 +20,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const REQUEST_TIMEOUT = 120000;
 
+    const SUCCESS_MESSAGE =
+        "Thank you! Your enquiry has been submitted successfully.";
+
+    const ERROR_MESSAGE =
+        "We couldn't submit your enquiry right now. Please try again later.";
+
 
     // =====================================
     // MOBILE NAVIGATION
@@ -302,7 +308,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // =====================================
     // ENQUIRY FORM SUBMISSION
-    // PANCHSHIL BACKEND + MONGODB + ADMIN GMAIL
+    // PANCHSHIL BACKEND + MONGODB + ADMIN EMAIL
     // NO WHATSAPP REDIRECT
     // =====================================
 
@@ -500,9 +506,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 } catch (parseError) {
 
-                    throw new Error(
-                        "The server returned an invalid response. Please try again."
-                    );
+                    result = {};
+
                 }
 
 
@@ -510,10 +515,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (!response.ok || result.success !== true) {
 
-                    throw new Error(
-                        result.message ||
-                        `Server error (${response.status}). Please try again.`
-                    );
+                    throw new Error(ERROR_MESSAGE);
                 }
 
 
@@ -535,8 +537,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (status) {
 
-                    status.textContent =
-                        "Your enquiry has been submitted successfully. Thank you!";
+                    status.textContent = SUCCESS_MESSAGE;
 
                     status.className = "form-status success";
                 }
@@ -571,24 +572,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     error
                 );
 
-                let errorMessage;
+                // Keep technical/server details hidden from website visitors.
 
-                if (error.name === "AbortError") {
-
-                    errorMessage =
-                        "The request timed out. Please check your connection. If you already received confirmation, do not submit again.";
-
-                } else if (error instanceof TypeError) {
-
-                    errorMessage =
-                        "Unable to connect to the server. Please check your internet connection and try again.";
-
-                } else {
-
-                    errorMessage =
-                        error.message ||
-                        "Submission failed. Please try again.";
-                }
+                const errorMessage = ERROR_MESSAGE;
 
 
                 // DISPLAY ERROR
@@ -694,6 +680,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
 
             });
+
 
             const observer = new IntersectionObserver(entries => {
 

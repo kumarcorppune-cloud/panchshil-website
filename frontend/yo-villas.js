@@ -14,6 +14,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const POPUP_INTERVAL = 30000;
     const REQUEST_TIMEOUT = 120000;
 
+    const SUCCESS_MESSAGE =
+        "Thank you! Your enquiry has been submitted successfully.";
+
+    const ERROR_MESSAGE =
+        "We couldn't submit your enquiry right now. Please try again later.";
+
+
     // =====================================
     // MOBILE NAVIGATION
     // =====================================
@@ -46,6 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+
     // =====================================
     // FOOTER YEAR
     // =====================================
@@ -55,6 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (currentYear) {
         currentYear.textContent = new Date().getFullYear();
     }
+
 
     // =====================================
     // SAFE LOCAL STORAGE
@@ -76,6 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return false;
         }
     }
+
 
     // =====================================
     // WHATSAPP FUNCTION
@@ -107,6 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
+
     // =====================================
     // GALLERY WHATSAPP REQUEST
     // =====================================
@@ -123,6 +134,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+
     // =====================================
     // FLOOR PLANS WHATSAPP REQUEST
     // =====================================
@@ -138,6 +150,7 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         });
     });
+
 
     // =====================================
     // MOBILE NUMBER FORMATTING
@@ -158,6 +171,7 @@ document.addEventListener("DOMContentLoaded", () => {
     attachMobileFormatting(mobileInput);
     attachMobileFormatting(popupMobile);
 
+
     // =====================================
     // POPUP ELEMENTS
     // =====================================
@@ -167,6 +181,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const popupForm = document.getElementById("popupEnquiryForm");
 
     let popupTimer = null;
+
 
     // =====================================
     // POPUP STORAGE STATUS
@@ -179,6 +194,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function saveEnquiryAttempt() {
         storageSet(POPUP_SUBMITTED_KEY, "true");
     }
+
 
     // =====================================
     // POPUP FUNCTIONS
@@ -231,6 +247,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }, POPUP_INTERVAL);
     }
 
+
     // =====================================
     // POPUP INITIALIZATION
     // =====================================
@@ -262,6 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
+
 
     // =====================================
     // SHARED FORM VALIDATION
@@ -297,6 +315,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         return "";
     }
+
 
     // =====================================
     // SEND ENQUIRY TO BACKEND
@@ -348,18 +367,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 try {
                     result = JSON.parse(responseText);
                 } catch (error) {
-                    throw new Error(
-                        "Server returned an invalid response. Please try again later."
-                    );
+                    throw new Error(ERROR_MESSAGE);
                 }
             }
 
             if (!response.ok || result.success !== true) {
-
-                throw new Error(
-                    result.message ||
-                    "Unable to submit your enquiry. Please try again."
-                );
+                throw new Error(ERROR_MESSAGE);
             }
 
             return result;
@@ -367,24 +380,21 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (error) {
 
             if (error.name === "AbortError") {
-                throw new Error(
-                    "The request timed out. Please check your enquiry status with our team before submitting again."
-                );
+                throw new Error(ERROR_MESSAGE);
             }
 
             if (error instanceof TypeError) {
-                throw new Error(
-                    "Network connection failed. Please check your internet connection and try again."
-                );
+                throw new Error(ERROR_MESSAGE);
             }
 
-            throw error;
+            throw new Error(ERROR_MESSAGE);
 
         } finally {
 
             clearTimeout(timeoutId);
         }
     }
+
 
     // =====================================
     // SHARED FORM SUBMISSION HANDLER
@@ -457,8 +467,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             messageElement.style.color = "#247044";
 
-            messageElement.textContent =
-                "Thank you! Your enquiry has been submitted successfully. Our team will contact you soon.";
+            messageElement.textContent = SUCCESS_MESSAGE;
 
             form.reset();
 
@@ -472,9 +481,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             messageElement.style.color = "#B42318";
 
-            messageElement.textContent =
-                error.message ||
-                "Unable to submit your enquiry. Please try again.";
+            messageElement.textContent = ERROR_MESSAGE;
 
         } finally {
 
@@ -484,6 +491,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
     }
+
 
     // =====================================
     // MAIN REGISTER FORM
@@ -526,6 +534,7 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
     }
+
 
     // =====================================
     // POPUP FORM SUBMISSION
@@ -572,6 +581,7 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
     }
+
 
     // =====================================
     // SCROLL REVEAL ANIMATIONS
@@ -660,6 +670,7 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         }
     }
+
 
     // =====================================
     // WEBSITE INITIALIZATION

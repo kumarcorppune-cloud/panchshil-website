@@ -6,12 +6,20 @@ document.addEventListener("DOMContentLoaded", () => {
     // =====================================
 
     const WHATSAPP_NUMBER = "918830996497";
+
     const API_URL =
         "https://panchshil-website-h1fn.onrender.com/api/enquiries";
 
     const POPUP_SUBMITTED_KEY = "avenue57EnquirySubmitted";
     const POPUP_INTERVAL = 30000;
     const REQUEST_TIMEOUT = 120000;
+
+    const SUCCESS_MESSAGE =
+        "Thank you! Your enquiry has been submitted successfully.";
+
+    const ERROR_MESSAGE =
+        "We couldn't submit your enquiry right now. Please try again later.";
+
 
     // =====================================
     // MOBILE NAVIGATION
@@ -45,6 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+
     // =====================================
     // FOOTER YEAR
     // =====================================
@@ -54,6 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (currentYear) {
         currentYear.textContent = new Date().getFullYear();
     }
+
 
     // =====================================
     // SAFE LOCAL STORAGE
@@ -77,6 +87,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return false;
         }
     }
+
 
     // =====================================
     // WHATSAPP FUNCTION
@@ -110,6 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     }
 
+
     // =====================================
     // GALLERY WHATSAPP REQUEST
     // =====================================
@@ -125,6 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+
     // =====================================
     // FLOOR PLANS WHATSAPP REQUEST
     // =====================================
@@ -139,6 +152,7 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         });
     });
+
 
     // =====================================
     // MOBILE NUMBER FORMATTING
@@ -158,6 +172,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     attachMobileFormatting(mobileInput);
     attachMobileFormatting(popupMobile);
+
 
     // =====================================
     // FORM VALIDATION
@@ -196,6 +211,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return "";
     }
 
+
     // =====================================
     // SAVE SUCCESSFUL ENQUIRY
     // =====================================
@@ -203,6 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function saveEnquiryAttempt() {
         storageSet(POPUP_SUBMITTED_KEY, "true");
     }
+
 
     // =====================================
     // SEND ENQUIRY TO BACKEND
@@ -216,10 +233,12 @@ document.addEventListener("DOMContentLoaded", () => {
             phone: data.mobile,
             email: data.email,
             projects: data.properties,
+
             message:
                 "Customer is interested in " +
                 data.properties.join(", ") +
                 " at Panchshil.",
+
             enquirySource: enquirySource
         };
 
@@ -233,11 +252,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const response = await fetch(API_URL, {
                 method: "POST",
+
                 headers: {
                     "Content-Type": "application/json",
                     "Accept": "application/json"
                 },
+
                 body: JSON.stringify(payload),
+
                 signal: controller.signal
             });
 
@@ -249,41 +271,25 @@ document.addEventListener("DOMContentLoaded", () => {
                 try {
                     result = JSON.parse(responseText);
                 } catch (error) {
-                    throw new Error(
-                        "The server returned an invalid response. Please try again."
-                    );
+                    throw new Error(ERROR_MESSAGE);
                 }
             }
 
             if (!response.ok || result.success !== true) {
-                throw new Error(
-                    result.message ||
-                    "Unable to submit your enquiry. Please try again."
-                );
+                throw new Error(ERROR_MESSAGE);
             }
 
             return result;
 
         } catch (error) {
 
-            if (error.name === "AbortError") {
-                throw new Error(
-                    "The request timed out. Please try again."
-                );
-            }
-
-            if (error instanceof TypeError) {
-                throw new Error(
-                    "Unable to connect to the server. Please check your internet connection and try again."
-                );
-            }
-
-            throw error;
+            throw new Error(ERROR_MESSAGE);
 
         } finally {
             clearTimeout(timeoutId);
         }
     }
+
 
     // =====================================
     // SHARED FORM SUBMISSION HANDLER
@@ -293,8 +299,7 @@ document.addEventListener("DOMContentLoaded", () => {
         data,
         source,
         messageElement,
-        submitButton,
-        successMessage
+        submitButton
     }) {
 
         if (!messageElement) return false;
@@ -329,7 +334,7 @@ document.addEventListener("DOMContentLoaded", () => {
             saveEnquiryAttempt();
 
             messageElement.style.color = "#247044";
-            messageElement.textContent = successMessage;
+            messageElement.textContent = SUCCESS_MESSAGE;
 
             if (submitButton) {
                 submitButton.textContent = "SUBMITTED";
@@ -342,9 +347,7 @@ document.addEventListener("DOMContentLoaded", () => {
             console.error("Enquiry submission failed:", error);
 
             messageElement.style.color = "#B42318";
-            messageElement.textContent =
-                error.message ||
-                "Something went wrong. Please try again.";
+            messageElement.textContent = ERROR_MESSAGE;
 
             if (submitButton) {
                 submitButton.disabled = false;
@@ -354,6 +357,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return false;
         }
     }
+
 
     // =====================================
     // MAIN REGISTER FORM
@@ -376,9 +380,13 @@ document.addEventListener("DOMContentLoaded", () => {
             const robotField = document.getElementById("robotCheck");
 
             const data = {
+
                 name: nameField ? nameField.value.trim() : "",
+
                 mobile: mobileInput ? mobileInput.value.trim() : "",
+
                 email: emailField ? emailField.value.trim() : "",
+
                 robot: robotField ? robotField.checked : false,
 
                 properties: Array.from(
@@ -392,12 +400,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 data,
                 source: "Bottom Enquiry Form",
                 messageElement: formMessage,
-                submitButton,
-                successMessage:
-                    "Thank you! Your enquiry has been submitted successfully. Our team will contact you shortly."
+                submitButton
             });
         });
     }
+
 
     // =====================================
     // ENQUIRY POPUP
@@ -405,6 +412,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // =====================================
 
     const enquiryPopup = document.getElementById("enquiryPopup");
+
     const closePopupButton =
         document.getElementById("closeEnquiryPopup");
 
@@ -416,9 +424,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let popupTimer = null;
 
+
     function popupAlreadySubmitted() {
         return storageGet(POPUP_SUBMITTED_KEY) === "true";
     }
+
 
     function showPopup() {
 
@@ -426,6 +436,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         enquiryPopup.classList.add("active");
         enquiryPopup.setAttribute("aria-hidden", "false");
+
         document.body.style.overflow = "hidden";
 
         const firstInput = document.getElementById("popupName");
@@ -435,12 +446,14 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+
     function closePopup() {
 
         if (!enquiryPopup) return;
 
         enquiryPopup.classList.remove("active");
         enquiryPopup.setAttribute("aria-hidden", "true");
+
         document.body.style.overflow = "";
 
         if (!popupAlreadySubmitted()) {
@@ -448,16 +461,18 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+
     function schedulePopup() {
 
         clearTimeout(popupTimer);
 
-        if (popupAlreadySubmitted()) return;
+        if (!enquiryPopup || popupAlreadySubmitted()) return;
 
         popupTimer = setTimeout(() => {
             showPopup();
         }, POPUP_INTERVAL);
     }
+
 
     if (enquiryPopup && popupForm && popupMessage) {
 
@@ -470,6 +485,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         enquiryPopup.addEventListener("click", event => {
+
             if (event.target === enquiryPopup) {
                 closePopup();
             }
@@ -484,6 +500,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 closePopup();
             }
         });
+
+
+        // =====================================
+        // POPUP FORM SUBMISSION
+        // =====================================
 
         popupForm.addEventListener("submit", async event => {
 
@@ -502,6 +523,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.getElementById("popupRobot");
 
             const data = {
+
                 name: popupNameField
                     ? popupNameField.value.trim()
                     : "",
@@ -529,9 +551,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 data,
                 source: "Popup Enquiry",
                 messageElement: popupMessage,
-                submitButton,
-                successMessage:
-                    "Thank you! Your enquiry has been submitted successfully."
+                submitButton
             });
 
             if (!success) return;
@@ -542,11 +562,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 enquiryPopup.classList.remove("active");
                 enquiryPopup.setAttribute("aria-hidden", "true");
+
                 document.body.style.overflow = "";
 
             }, 1200);
         });
     }
+
 
     // =====================================
     // SCROLL REVEAL ANIMATIONS
@@ -557,17 +579,29 @@ document.addEventListener("DOMContentLoaded", () => {
     if (main) {
 
         const animationGroups = [
+
             { selector: ".section-heading", direction: "up" },
+
             { selector: ".overview-image", direction: "left" },
+
             { selector: ".overview-info", direction: "right" },
+
             { selector: ".floor-plan-item", direction: "right" },
+
             { selector: ".gallery-item:nth-child(odd)", direction: "left" },
+
             { selector: ".gallery-item:nth-child(even)", direction: "right" },
+
             { selector: ".residency-image", direction: "left" },
+
             { selector: ".residency-info", direction: "right" },
+
             { selector: ".location-map", direction: "right" },
+
             { selector: ".location-info", direction: "left" },
+
             { selector: ".register-card", direction: "right" }
+
         ];
 
         const animatedElements = new Set();
@@ -594,6 +628,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if ("IntersectionObserver" in window) {
 
             const animationObserver = new IntersectionObserver(
+
                 entries => {
 
                     entries.forEach(entry => {
@@ -605,6 +640,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         }
                     });
                 },
+
                 {
                     root: main,
                     threshold: 0.12,
@@ -623,6 +659,7 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         }
     }
+
 
     // =====================================
     // WEBSITE INITIALIZATION
