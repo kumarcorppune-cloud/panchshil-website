@@ -1,7 +1,6 @@
 
 const express = require("express");
 const router = express.Router();
-const nodemailer = require("nodemailer");
 const Enquiry = require("../models/Enquiry");
 
 // =====================================
@@ -17,19 +16,71 @@ const ALLOWED_PROJECTS = [
 ];
 
 // =====================================
-// GMAIL TRANSPORTER
+// RESEND EMAIL CONFIGURATION
 // =====================================
 
-const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_APP_PASSWORD
-    },
-    connectionTimeout: 15000,
-    greetingTimeout: 15000,
-    socketTimeout: 20000
-});
+async function sendAdminEmail({
+    adminEmail,
+    customerEmail,
+    emailBody
+}) {
+
+    const apiKey = process.env.RESEND_API_KEY;
+
+    if (!apiKey) {
+        throw new Error("RESEND_API_KEY is missing.");
+    }
+
+    const fromEmail =
+        process.env.RESEND_FROM_EMAIL ||
+        "onboarding@resend.dev";
+
+    const response = await fetch(
+        "https://api.resend.com/emails",
+        {
+            method: "POST",
+
+            headers: {
+                "Authorization": `Bearer ${apiKey}`,
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                from: `Panchshil Website <${fromEmail}>`,
+
+                to: [adminEmail],
+
+                subject: "NEW CUSTOMER ENQUIRY",
+
+                text: emailBody,
+
+                reply_to: customerEmail
+
+            }),
+
+            signal: AbortSignal.timeout(15000)
+        }
+    );
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+
+        console.error(
+            "RESEND API ERROR:",
+            response.status,
+            result
+        );
+
+        throw new Error(
+            result.message ||
+            `Resend API failed with status ${response.status}`
+        );
+    }
+
+    return result;
+}
 
 // =====================================
 // GENERATE UNIQUE ENQUIRY COUPON
@@ -182,17 +233,12 @@ router.post("/", async (req, res) => {
         }
 
         // =====================================
-        // CHECK GMAIL CONFIGURATION FIRST
+        // CHECK RESEND CONFIGURATION
         // =====================================
 
-        if (
-            !process.env.EMAIL_USER ||
-            !process.env.EMAIL_APP_PASSWORD
-        ) {
+        if (!process.env.RESEND_API_KEY) {
 
-            console.error(
-                "Gmail configuration missing."
-            );
+            console.error("RESEND_API_KEY is missing.");
 
             return res.status(503).json({
                 success: false,
@@ -283,35 +329,26 @@ router.post("/", async (req, res) => {
             `Please contact the customer`;
 
         // =====================================
-        // SEND ADMIN EMAIL BEFORE DATABASE SAVE
+        // SEND ADMIN EMAIL USING RESEND API
         // =====================================
 
         try {
 
-            await transporter.sendMail({
-
-                from: `"Panchshil Website" <${process.env.EMAIL_USER}>`,
-
-                to: adminEmail,
-
-                subject: "NEW CUSTOMER ENQUIRY",
-
-                text: emailBody,
-
-                replyTo: customerEmail
-
+            const emailResult = await sendAdminEmail({
+                adminEmail,
+                customerEmail,
+                emailBody
             });
 
             console.log(
-                "Admin email sent successfully:",
-                couponCode
+                "Resend email sent successfully:",
+                emailResult.id
             );
 
         } catch (emailError) {
 
             console.error(
-                "GMAIL SEND ERROR:",
-                emailError.code || "UNKNOWN",
+                "RESEND SEND ERROR:",
                 emailError.message
             );
 
