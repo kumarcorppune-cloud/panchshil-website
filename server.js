@@ -18,7 +18,13 @@ const app = express();
 
 const allowedOrigins = [
     "https://panchshil-website.vercel.app",
+
+    // Current Vercel Production URL
+    "https://panchshil-website-bysm0gfy6-kumarcorppune-cloud.vercel.app",
+
+    // Previous Vercel Deployment URL
     "https://panchshil-website-pjvzf4dzh-kumarcorppune-cloud.vercel.app",
+
     "http://localhost:3000",
     "http://127.0.0.1:5500"
 ];
