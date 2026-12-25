@@ -1551,3 +1551,440 @@ main {
     filter: none !important;
     transform: none !important;
 }
+/* =========================================
+   3D CLICKABLE VILLA V2 / V3 CARDS
+========================================= */
+
+.villa-card {
+    width: 100%;
+    padding: 22px 18px;
+    text-align: left;
+    font-family: var(--font-main);
+    cursor: pointer;
+    position: relative;
+    background: #F8FBFE;
+    border: 1px solid var(--border);
+    border-top: 3px solid #F5D65E;
+    border-radius: 5px;
+    transform-style: preserve-3d;
+    box-shadow:
+        0 5px 0 #D5DEE8,
+        0 10px 20px rgba(23,32,57,.10);
+    transition:
+        transform .35s ease,
+        box-shadow .35s ease,
+        background .35s ease;
+}
+
+.villa-card:hover {
+    transform: translateY(-7px) rotateX(3deg);
+    background: #FFFFFF;
+    box-shadow:
+        0 9px 0 #D5DEE8,
+        0 18px 28px rgba(23,32,57,.16);
+}
+
+.villa-card:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #D5DEE8;
+}
+
+.villa-card:focus-visible {
+    outline: 3px solid #B89A35;
+    outline-offset: 4px;
+}
+
+.villa-card-label {
+    display: block;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #8197AC;
+    margin-bottom: 9px;
+}
+
+.villa-card-action {
+    display: block;
+    margin-top: 15px;
+    color: var(--navy);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+}
+
+/* VILLA DETAIL PANEL */
+
+.villa-detail-panel {
+    position: relative;
+    max-width: 1250px;
+    margin: 45px auto 0;
+    padding: 35px;
+    background: #F8FBFE;
+    border: 1px solid var(--border);
+    border-top: 3px solid #F5D65E;
+    border-radius: 5px;
+    box-shadow: 0 15px 40px rgba(23,32,57,.10);
+    animation: villaPanelAppear .45s ease;
+}
+
+.villa-detail-panel[hidden] {
+    display: none;
+}
+
+@keyframes villaPanelAppear {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.villa-detail-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 35px;
+    align-items: center;
+}
+
+.villa-detail-image {
+    width: 100%;
+    min-width: 0;
+}
+
+.villa-detail-image-placeholder {
+    min-height: 330px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #EAF3FA;
+    border: 1px solid var(--border);
+    color: var(--navy);
+    font-family: var(--font-heading);
+    font-size: 30px;
+}
+
+.villa-detail-info h3 {
+    font-family: var(--font-heading);
+    font-size: clamp(28px, 3vw, 40px);
+    color: var(--navy);
+    margin: 10px 0 22px;
+}
+
+.villa-detail-info p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.9;
+    margin-bottom: 12px;
+}
+
+.villa-detail-info p strong {
+    color: var(--navy);
+}
+
+.villa-detail-close {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    background: transparent;
+    color: var(--navy);
+    font-size: 30px;
+    cursor: pointer;
+    z-index: 2;
+}
+
+.villa-detail-close:hover {
+    color: #B89A35;
+}
+
+@media (max-width: 700px) {
+
+    .villa-detail-panel {
+        padding: 28px 18px;
+        margin-top: 30px;
+    }
+
+    .villa-detail-content {
+        grid-template-columns: 1fr;
+        gap: 22px;
+    }
+
+    .villa-detail-image-placeholder {
+        min-height: 220px;
+    }
+
+    .villa-detail-info {
+        padding-top: 5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .villa-card,
+    .villa-detail-panel {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+/* =========================================
+   PREMIUM FULL-SCREEN VILLA DETAILS MODAL
+========================================= */
+
+.villa-detail-panel {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 3000 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 25px !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 17, 32, .82);
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    animation: villaOverlayAppear .3s ease;
+}
+
+.villa-detail-panel[hidden] {
+    display: none !important;
+}
+
+@keyframes villaOverlayAppear {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.villa-detail-content {
+    position: relative;
+    width: min(1250px, 100%);
+    max-height: 92vh;
+    max-height: 92dvh;
+    display: grid;
+    grid-template-columns: .85fr 1.15fr;
+    gap: 35px;
+    align-items: stretch;
+    padding: 35px;
+    overflow-y: auto;
+    background: #FFFFFF;
+    border: 1px solid #DCE4EB;
+    border-top: 4px solid #E4C65A;
+    border-radius: 7px;
+    box-shadow: 0 25px 80px rgba(0,0,0,.35);
+    animation: villaModalAppear .4s ease;
+}
+
+@keyframes villaModalAppear {
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.villa-detail-image {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    width: 100%;
+}
+
+.villa-detail-image-placeholder {
+    min-height: 420px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: #EAF3FA;
+}
+
+.villa-detail-image-placeholder img {
+    width: 100%;
+    height: 100%;
+    min-height: 420px;
+    object-fit: cover;
+}
+
+.villa-detail-info {
+    min-width: 0;
+    padding: 12px 5px 20px 0;
+}
+
+.villa-detail-info .eyebrow {
+    display: block;
+    color: #8197AC;
+    font-size: 10px;
+    letter-spacing: 2.5px;
+}
+
+.villa-detail-info h3 {
+    font-size: clamp(30px, 4vw, 43px);
+    margin: 10px 0 20px;
+}
+
+.villa-detail-close {
+    position: absolute;
+    top: 12px;
+    right: 15px;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #F1F5F8;
+    color: #172039;
+    font-size: 30px;
+    line-height: 1;
+    transition: background .2s ease, color .2s ease;
+}
+
+.villa-detail-close:hover {
+    background: #172039;
+    color: #FFFFFF;
+}
+
+.villa-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 28px;
+}
+
+.villa-spec-row {
+    padding: 13px 15px;
+    background: #F6F9FC;
+    border: 1px solid #E3EAF0;
+    border-radius: 3px;
+}
+
+.villa-spec-heading {
+    margin-bottom: 5px;
+    color: #8197AC;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.villa-spec-description {
+    color: #172039;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.villa-spec-section-title {
+    margin: 25px 0 15px;
+    padding-bottom: 12px;
+    color: #172039;
+    font-family: var(--font-heading);
+    font-size: 23px;
+    font-weight: 500;
+    border-bottom: 1px solid #E2E8EE;
+}
+
+.villa-specification-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+
+.villa-specification-list .villa-spec-row {
+    padding: 15px 17px;
+    background: #FFFFFF;
+    border-left: 3px solid #E4C65A;
+}
+
+.villa-specification-list .villa-spec-heading {
+    color: #172039;
+    font-size: 11px;
+}
+
+.villa-specification-list .villa-spec-description {
+    color: #667384;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.8;
+}
+
+body.villa-modal-open {
+    overflow: hidden !important;
+}
+
+@media (max-width: 800px) {
+    .villa-detail-panel {
+        padding: 12px !important;
+        align-items: center;
+    }
+
+    .villa-detail-content {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        max-height: 95vh;
+        max-height: 95dvh;
+        padding: 22px 17px;
+    }
+
+    .villa-detail-image {
+        position: relative;
+    }
+
+    .villa-detail-image-placeholder,
+    .villa-detail-image-placeholder img {
+        min-height: 230px;
+        max-height: 280px;
+    }
+
+    .villa-detail-info {
+        padding: 5px 0 15px;
+    }
+
+    .villa-detail-close {
+        position: sticky;
+        top: 0;
+        margin-left: auto;
+        margin-bottom: -42px;
+        z-index: 5;
+    }
+
+    .villa-summary {
+        gap: 8px;
+    }
+}
+
+@media (max-width: 420px) {
+    .villa-summary {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .villa-spec-row {
+        padding: 11px;
+    }
+
+    .villa-spec-description {
+        font-size: 12px;
+    }
+
+    .villa-detail-info h3 {
+        font-size: 29px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .villa-detail-panel,
+    .villa-detail-content {
+        animation: none !important;
+    }
+}

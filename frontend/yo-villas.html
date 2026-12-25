@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -213,24 +214,86 @@
                         villas designed for privacy, comfort and elegance.
                     </p>
 
+                    <!-- 3D CLICKABLE VILLA CARDS -->
+
                     <div class="villa-details">
 
-                        <div class="villa-card">
+                        <button class="villa-card" type="button"
+                                data-villa="v2"
+                                aria-controls="villaDetailPanel">
+
+                            <span class="villa-card-label">
+                                EXPLORE VILLA
+                            </span>
+
                             <h4>VILLA V2</h4>
+
                             <p><strong>Configuration:</strong> 5.5 BHK</p>
                             <p><strong>Plot Area:</strong> 14,500 sq. ft.</p>
                             <p><strong>Carpet Area:</strong> 9,500 sq. ft.</p>
                             <p><strong>Feature:</strong> Private Pool</p>
-                        </div>
 
-                        <div class="villa-card">
+                            <span class="villa-card-action">
+                                VIEW DETAILS ↗
+                            </span>
+
+                        </button>
+
+                        <button class="villa-card" type="button"
+                                data-villa="v3"
+                                aria-controls="villaDetailPanel">
+
+                            <span class="villa-card-label">
+                                EXPLORE VILLA
+                            </span>
+
                             <h4>VILLA V3</h4>
+
                             <p><strong>Configuration:</strong> 4.5 BHK</p>
                             <p><strong>Plot Area:</strong> 6,700 sq. ft.</p>
                             <p><strong>Carpet Area:</strong> 5,300 sq. ft.</p>
                             <p><strong>Feature:</strong> Landscaped Garden</p>
-                        </div>
 
+                            <span class="villa-card-action">
+                                VIEW DETAILS ↗
+                            </span>
+
+                        </button>
+
+                    </div>
+
+                    <!-- VILLA DETAIL PANEL -->
+
+                    <div class="villa-detail-panel"
+                         id="villaDetailPanel"
+                         role="dialog"
+                         aria-modal="true"
+                         aria-labelledby="villaDetailTitle"
+                         aria-hidden="true"
+                         hidden>
+
+                        <button type="button"
+                                class="villa-detail-close"
+                                id="closeVillaDetails"
+                                aria-label="Close villa details">
+                            &times;
+                        </button>
+
+                        <div class="villa-detail-content">
+                            <div class="villa-detail-image">
+                                <img src="yo-overview.png"
+                                     id="villaDetailVisual"
+                                     alt="YOO Villas luxury residence"
+                                     loading="lazy">
+                            </div>
+                            <div class="villa-detail-info">
+                                <span class="eyebrow">YOO VILLAS BY PANCHSHIL</span>
+                                <h3 id="villaDetailTitle">VILLA DETAILS</h3>
+                                <div id="villaDetailText">
+                                    <p>Select a villa above to explore its details.</p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <p class="overview-footer-text">
@@ -579,10 +642,7 @@
                 WhatsApp: +91 88309 96497
             </a>
 
-            <a href="mailto:kumarcorppune@gmail.com">
-                Email: kumarcorppune@gmail.com
-            </a>
-
+           
         </div>
 
         <p class="copyright">
