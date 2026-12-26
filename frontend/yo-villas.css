@@ -2026,3 +2026,60 @@ body.villa-modal-open {
         animation: none !important;
     }
 }
+/* =====================================
+   YOO VILLAS - SAME SIZE FLOATING BUTTONS
+===================================== */
+
+.floating-contact-btn {
+    width: 54px !important;
+    height: 54px !important;
+    min-width: 54px !important;
+    min-height: 54px !important;
+    max-width: 54px !important;
+    max-height: 54px !important;
+
+    aspect-ratio: 1 / 1 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+
+    border-radius: 50% !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    flex-shrink: 0 !important;
+}
+
+.floating-contact-btn svg {
+    width: 27px !important;
+    height: 27px !important;
+    flex-shrink: 0 !important;
+    display: block !important;
+}
+
+.floating-contact-buttons {
+    align-items: center !important;
+}
+
+@media (max-width: 700px) {
+    .floating-contact-btn {
+        width: 54px !important;
+        height: 54px !important;
+        min-width: 54px !important;
+        min-height: 54px !important;
+        max-width: 54px !important;
+        max-height: 54px !important;
+    }
+}
+
+@media (max-width: 380px) {
+    .floating-contact-btn {
+        width: 54px !important;
+        height: 54px !important;
+        min-width: 54px !important;
+        min-height: 54px !important;
+        max-width: 54px !important;
+        max-height: 54px !important;
+    }
+}
