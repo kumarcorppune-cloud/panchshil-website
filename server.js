@@ -17,19 +17,26 @@ const app = express();
 // =====================================
 
 const allowedOrigins = [
-    "https://panchshil-website.vercel.app",
+
+    // Custom Domain
+    "https://panchshil-pune.com",
+    "https://www.panchshil-pune.com",
 
     // Current Vercel Production URL
+    "https://panchshil-website.vercel.app",
+
     "https://panchshil-website-bysm0gfy6-kumarcorppune-cloud.vercel.app",
 
     // Previous Vercel Deployment URL
     "https://panchshil-website-pjvzf4dzh-kumarcorppune-cloud.vercel.app",
 
+    // Local Development
     "http://localhost:3000",
     "http://127.0.0.1:5500"
 ];
 
 const corsOptions = {
+
     origin: function (origin, callback) {
 
         if (!origin || allowedOrigins.includes(origin)) {
