@@ -1779,3 +1779,264 @@ main {
         max-height: 54px !important;
     }
 }
+
+/* =========================================
+   57 AVENUE DISCLAIMER SECTION
+========================================= */
+
+.avenue-disclaimer-section {
+    position: relative;
+    width: 100%;
+    padding: 65px 7%;
+    background: #F8F2E9;
+    border-top: 1px solid #E8DCCB;
+}
+
+.avenue-disclaimer-container {
+    max-width: 1250px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 0.38fr 0.62fr;
+    align-items: center;
+    gap: 55px;
+}
+
+/* RERA QR CODE */
+
+.avenue-disclaimer-qr {
+    width: 100%;
+    max-width: 350px;
+    margin: 0 auto;
+    padding: 18px;
+    background: #FFFFFF;
+    border: 1px solid #E8DCCB;
+    border-radius: 4px;
+    box-shadow: 0 8px 25px rgba(152, 118, 80, 0.10);
+}
+
+.avenue-disclaimer-qr img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+}
+
+/* DISCLAIMER CONTENT */
+
+.avenue-disclaimer-content {
+    width: 100%;
+}
+
+.avenue-disclaimer-content h2 {
+    font-family: var(--font-heading);
+    font-size: 25px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #987650;
+    margin-bottom: 22px;
+}
+
+.avenue-disclaimer-content p {
+    font-family: var(--font-main);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.85;
+    color: #40352D;
+    margin-bottom: 15px;
+    text-align: justify;
+}
+
+.avenue-disclaimer-content strong {
+    color: #987650;
+    font-weight: 700;
+}
+
+.avenue-disclaimer-content .avenue-disclaimer-copyright {
+    padding-top: 14px;
+    margin-top: 18px;
+    border-top: 1px solid #E8DCCB;
+    color: #987650;
+    font-weight: 700;
+    text-align: left;
+}
+
+/* DISCLAIMER GLOWING TOP LINE */
+
+.avenue-disclaimer-section::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 65%;
+    height: 1px;
+    background: var(--gold);
+    box-shadow:
+        0 0 4px var(--gold),
+        0 0 9px rgba(220, 193, 138, 0.65);
+    animation: straightLineGlow 2s ease-in-out infinite alternate;
+}
+
+/* TABLET */
+
+@media (max-width: 900px) {
+    .avenue-disclaimer-container {
+        grid-template-columns: 0.35fr 0.65fr;
+        gap: 30px;
+    }
+
+    .avenue-disclaimer-qr {
+        padding: 12px;
+    }
+}
+
+/* MOBILE */
+
+@media (max-width: 700px) {
+    .avenue-disclaimer-section {
+        padding: 50px 6%;
+    }
+
+    .avenue-disclaimer-container {
+        grid-template-columns: 1fr;
+        gap: 30px;
+    }
+
+    .avenue-disclaimer-qr {
+        width: 75%;
+        max-width: 260px;
+    }
+
+    .avenue-disclaimer-content h2 {
+        font-size: 23px;
+        text-align: center;
+    }
+
+    .avenue-disclaimer-content p {
+        font-size: 11px;
+        line-height: 1.8;
+        text-align: left;
+    }
+}
+
+/* SMALL MOBILE */
+
+@media (max-width: 380px) {
+    .avenue-disclaimer-qr {
+        width: 85%;
+    }
+
+    .avenue-disclaimer-section {
+        padding: 40px 5%;
+    }
+}
+/* DISCLAIMER SIZE ADJUSTMENT */
+
+.disclaimer-qr img {
+    width: 100px !important;
+}
+
+.disclaimer-qr {
+    padding: 8px;
+}
+
+.disclaimer-content h2 {
+    font-size: 17px;
+}
+
+.disclaimer-content p,
+.disclaimer-content li {
+    font-size: 9px;
+    line-height: 1.45;
+    margin-bottom: 6px;
+}
+
+.disclaimer-content ul {
+    margin-bottom: 8px;
+}
+
+@media (max-width: 700px) {
+    .disclaimer-qr img {
+        width: 100px !important;
+    }
+
+    .disclaimer-content p,
+    .disclaimer-content li {
+        font-size: 9px;
+    }
+}
+.disclaimer-qr {
+    width: 120px;
+    height: auto;
+    padding: 5px;
+    margin: 0 auto;
+    background: #FFFFFF;
+    border: 1px solid #E8DCCB;
+}
+
+.disclaimer-qr img {
+    display: block;
+    width: 100px !important;
+    height: 100px;
+    padding: 0;
+    margin: 0 auto;
+    object-fit: contain;
+}
+
+.disclaimer-qr p {
+    font-size: 8px;
+    margin: 5px 0 0;
+}
+/* FINAL QR BOX SIZE FIX */
+
+.avenue-disclaimer-container {
+    grid-template-columns: 130px 1fr !important;
+    gap: 25px !important;
+    align-items: start !important;
+}
+
+.avenue-disclaimer-qr {
+    width: 115px !important;
+    max-width: 115px !important;
+    min-width: 115px !important;
+    padding: 5px !important;
+    margin: 0 !important;
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    border: 1px solid #E8DCCB !important;
+}
+
+.avenue-disclaimer-qr img {
+    width: 103px !important;
+    height: 103px !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    object-fit: contain !important;
+}
+
+.avenue-disclaimer-section {
+    padding: 25px 5% !important;
+}
+
+.avenue-disclaimer-content h2 {
+    font-size: 17px !important;
+    margin-bottom: 10px !important;
+}
+
+.avenue-disclaimer-content p {
+    font-size: 9px !important;
+    line-height: 1.45 !important;
+    margin-bottom: 6px !important;
+}
+
+@media (max-width: 700px) {
+    .avenue-disclaimer-container {
+        grid-template-columns: 1fr !important;
+        justify-items: center !important;
+    }
+
+    .avenue-disclaimer-qr {
+        margin: 0 auto !important;
+    }
+}

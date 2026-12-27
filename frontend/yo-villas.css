@@ -2083,3 +2083,61 @@ body.villa-modal-open {
         max-height: 54px !important;
     }
 }
+/* =====================================
+   YOO VILLAS DISCLAIMER SECTION
+===================================== */
+
+.disclaimer-section {
+    width: 100%;
+    padding: 45px 7%;
+    background: #f5f7f9;
+    border-top: 1px solid #e2e6ea;
+}
+
+.disclaimer-container {
+    max-width: 1250px;
+    margin: 0 auto;
+}
+
+.disclaimer-container h2 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: #263b50;
+    margin-bottom: 22px;
+}
+
+.disclaimer-container p,
+.disclaimer-container li {
+    font-size: 12px;
+    line-height: 1.8;
+    color: #626b74;
+    margin-bottom: 13px;
+}
+
+.disclaimer-container ul {
+    padding-left: 22px;
+    margin-bottom: 16px;
+}
+
+.disclaimer-container strong {
+    color: #34495e;
+}
+
+.disclaimer-copyright {
+    padding-top: 12px;
+    border-top: 1px solid #dce1e6;
+    font-weight: 600;
+}
+
+@media (max-width: 600px) {
+    .disclaimer-section {
+        padding: 32px 6%;
+    }
+
+    .disclaimer-container p,
+    .disclaimer-container li {
+        font-size: 11px;
+        line-height: 1.8;
+    }
+}
