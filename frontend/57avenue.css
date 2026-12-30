@@ -1118,10 +1118,13 @@ main {
         aspect-ratio: 4 / 3;
     }
 
-   .floor-plan-image-wrap img {
-    filter: none !important;
-    opacity: 1 !important;
-}
+    .floor-plan-image-wrap img {
+        filter: blur(5px);
+    }
+
+    .floor-plan-item:hover .floor-plan-image-wrap img {
+        filter: blur(5px);
+    }
 
     .floor-plan-download-icon {
         width: 50px;
@@ -2037,5 +2040,59 @@ main {
 
     .avenue-disclaimer-qr {
         margin: 0 auto !important;
+    }
+}
+/* CIRCULAR PDF BROCHURE IMAGE */
+
+.floating-cab {
+    position: relative;
+}
+
+.brochure-icon-image {
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+/* BROCHURE LABEL */
+
+.brochure-button-label {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    color: #172039;
+    background: #FFFFFF;
+    padding: 3px 6px;
+    border-radius: 4px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .25s ease, visibility .25s ease;
+    pointer-events: none;
+    z-index: 20;
+}
+
+/* DESKTOP */
+
+@media (min-width: 701px) {
+    .floating-cab:hover .brochure-button-label,
+    .floating-cab:focus-visible .brochure-button-label {
+        opacity: 1;
+        visibility: visible;
+    }
+}
+
+/* MOBILE */
+
+@media (max-width: 700px) {
+    .brochure-button-label {
+        opacity: 1;
+        visibility: visible;
     }
 }
