@@ -1577,3 +1577,73 @@ main {
         height: 68px;
     }
 }
+/* =========================================
+   PANCHSHIL MAIN WEBSITE
+   FLOOR PLAN - REMOVE ALL IMAGE BLUR
+   DESKTOP + TABLET + MOBILE
+========================================= */
+
+/* Project Preview Floor Plan Images */
+
+.floor-plan-photo {
+    filter: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: transform .4s ease !important;
+}
+
+/* Project Preview Hover */
+
+.floor-plan-link:hover .floor-plan-photo {
+    filter: none !important;
+    opacity: 1 !important;
+    transform: scale(1.02) !important;
+}
+
+/* Floor Plan Card Images */
+
+.floor-plan-image img {
+    filter: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: transform .4s ease !important;
+}
+
+/* Floor Plan Card Hover */
+
+.floor-plan-card:hover .floor-plan-image img {
+    filter: none !important;
+    opacity: 1 !important;
+    transform: scale(1.02) !important;
+}
+
+/* Mobile Fix */
+
+@media (max-width: 768px) {
+
+    .floor-plan-photo,
+    .floor-plan-image img {
+        filter: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+
+    .floor-plan-link:hover .floor-plan-photo,
+    .floor-plan-card:hover .floor-plan-image img {
+        filter: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
+
+/* Small Mobile Fix */
+
+@media (max-width: 380px) {
+
+    .floor-plan-photo,
+    .floor-plan-image img {
+        filter: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}

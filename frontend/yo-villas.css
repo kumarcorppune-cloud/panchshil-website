@@ -2083,6 +2083,53 @@ body.villa-modal-open {
         max-height: 54px !important;
     }
 }
+/* =========================================
+   YOO VILLAS FLOOR PLANS - REMOVE IMAGE BLUR
+   DESKTOP + MOBILE
+========================================= */
+
+.floor-plan-image-wrap img {
+    filter: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: transform .3s ease !important;
+}
+
+/* Desktop Hover Effect */
+
+.floor-plan-item:hover .floor-plan-image-wrap img {
+    filter: none !important;
+    opacity: 1 !important;
+    transform: scale(1.02) !important;
+}
+
+/* Mobile Floor Plan Images */
+
+@media (max-width: 700px) {
+
+    .floor-plan-image-wrap img {
+        filter: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+
+    .floor-plan-item:hover .floor-plan-image-wrap img {
+        filter: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
+
+/* Small Mobile Screens */
+
+@media (max-width: 380px) {
+
+    .floor-plan-image-wrap img {
+        filter: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
 /* =====================================
    YOO VILLAS DISCLAIMER SECTION
 ===================================== */

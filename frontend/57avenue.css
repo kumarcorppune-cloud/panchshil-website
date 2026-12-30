@@ -473,14 +473,16 @@ main {
     height: 100%;
     object-fit: contain;
     padding: 8px;
-    filter: blur(6px);
-    transform: scale(1.04);
-    transition: filter .3s ease, transform .3s ease;
+    filter: none !important;
+    opacity: 1 !important;
+    transform: none;
+    transition: transform .3s ease;
 }
 
 .floor-plan-item:hover .floor-plan-image-wrap img {
-    filter: blur(5px);
-    transform: scale(1.07);
+    filter: none !important;
+    opacity: 1 !important;
+    transform: scale(1.02);
 }
 
 .floor-plan-download-icon {
@@ -1116,13 +1118,10 @@ main {
         aspect-ratio: 4 / 3;
     }
 
-    .floor-plan-image-wrap img {
-        filter: blur(5px);
-    }
-
-    .floor-plan-item:hover .floor-plan-image-wrap img {
-        filter: blur(5px);
-    }
+   .floor-plan-image-wrap img {
+    filter: none !important;
+    opacity: 1 !important;
+}
 
     .floor-plan-download-icon {
         width: 50px;
